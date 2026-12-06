@@ -64,6 +64,21 @@ const S = {
 
 /* ---------- 存檔 ---------- */
 let dirty = false;
+let nextScarf = 0;
+function restoreScarves() {
+  const used = new Set();
+  const unassigned = [];
+  for (const player of Object.values(S.players)) {
+    if (!Number.isSafeInteger(player.scarf) || player.scarf < 0 || used.has(player.scarf)) {
+      unassigned.push(player);
+      continue;
+    }
+    used.add(player.scarf);
+    nextScarf = Math.max(nextScarf, player.scarf + 1);
+  }
+  for (const player of unassigned) player.scarf = nextScarf++;
+  if (unassigned.length) dirty = true;
+}
 function load() {
   try {
     const j = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
@@ -73,7 +88,10 @@ function load() {
       S.settings.coconut = Object.assign(d.coconut, j.settings.coconut || {});
       S.settings.tug = Object.assign(defaultSettings().tug, j.settings.tug || {});
     }
-    if (j.players) S.players = j.players;
+    if (j.players) {
+      S.players = j.players;
+      restoreScarves();
+    }
     if (j.mode) S.mode = j.mode;
     if (j.coconut) S.coconut = Object.assign(freshCoconut(), j.coconut);
     if (j.tug) S.tug = Object.assign(freshTug(), j.tug);
@@ -186,7 +204,7 @@ function coconutPublic(full) {
   const arr = Object.entries(C.prog)
     .filter(([ph]) => S.players[ph])
     .map(([ph, p]) => ({
-      ph, name: nameOf(ph), dept: deptOf(ph), climb: p.climb, coconuts: p.coconuts,
+      ph, name: nameOf(ph), dept: deptOf(ph), scarf: S.players[ph].scarf, climb: p.climb, coconuts: p.coconuts,
       done: p.done, rank: p.rank, score: coconutScore(p),
     }));
   arr.sort((a, b) => {
@@ -201,7 +219,8 @@ function coconutPublic(full) {
     elapsed: C.startedAt && C.phase !== 'idle' ? Date.now() - C.startedAt : 0,
     top: arr.slice(0, 10).map(strip),
     winners: C.winners.map((ph) => ({
-      name: nameOf(ph), dept: deptOf(ph), sec: +((C.prog[ph]?.finishMs || 0) / 1000).toFixed(1),
+      name: nameOf(ph), dept: deptOf(ph), scarf: S.players[ph]?.scarf,
+      sec: +((C.prog[ph]?.finishMs || 0) / 1000).toFixed(1),
       ...(full ? { phone: ph } : {}),
     })),
     events: C.events.slice(-6),
@@ -491,7 +510,7 @@ io.on('connection', (socket) => {
       // 拔河進行中不能換部門，避免淘汰後換部門再上場
       if (S.mode !== 'tug' || S.tug.phase === 'idle') ex.dept = dept;
     } else {
-      S.players[phone] = { phone, name, dept, joinedAt: Date.now() };
+      S.players[phone] = { phone, name, dept, joinedAt: Date.now(), scarf: nextScarf++ };
     }
     dirty = true;
     bind(socket, phone);
@@ -567,7 +586,7 @@ function adminCmd(m) {
       dirty = true; return;
     case 'clearAll':
       for (const ph of Object.keys(S.players)) emitToPhone(ph, 'kicked', {});
-      S.players = {}; S.coconut = freshCoconut(); S.tug = freshTug(); S.mode = 'lobby';
+      S.players = {}; nextScarf = 0; S.coconut = freshCoconut(); S.tug = freshTug(); S.mode = 'lobby';
       dirty = true; return;
     default:
       return { ok: false, msg: '未知指令' };
