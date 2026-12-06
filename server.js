@@ -11,6 +11,7 @@ const path = require('path');
 const fs = require('fs');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
+const playPreview = require('./play-preview');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'weiya2027';
@@ -444,6 +445,7 @@ const io = new Server(server, { pingInterval: 10000, pingTimeout: 20000, maxHttp
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/healthz', (req, res) => res.send('ok'));
+app.get('/play', playPreview);
 app.get('/qr', async (req, res) => {
   const text = String(req.query.t || '').slice(0, 300);
   if (!text) return res.status(400).end();
