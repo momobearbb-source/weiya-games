@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#9b0d14">
+<title>全鋒尾牙互動競賽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  html, body { overscroll-behavior: none; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  header { padding: calc(10px + env(safe-area-inset-top)) 16px 8px; display: flex; justify-content: space-between; align-items: center; }
+  header .who { font-size: 14px; opacity: .85; text-align: right; }
+  main { flex: 1; display: flex; flex-direction: column; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .view { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .center { align-items: center; justify-content: center; text-align: center; }
+  h1 { margin: 0; font-size: 30px; font-weight: 900; line-height: 1.25; }
+  h2 { margin: 0; font-size: 22px; }
+  p { margin: 0; line-height: 1.6; }
+  .muted { opacity: .75; font-size: 14px; }
+  label { display: block; font-size: 15px; font-weight: 700; margin: 4px 0 6px; color: var(--gold-300); }
+  input, select {
+    width: 100%; font: inherit; font-size: 18px; padding: 13px 14px; border-radius: 12px;
+    border: 2px solid rgba(255, 211, 107, .5); background: var(--cream); color: var(--ink);
+  }
+  .err { color: #ffd0d0; background: rgba(0, 0, 0, .25); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+  .big-emoji { font-size: 84px; line-height: 1; }
+  .count { font-size: 140px; font-weight: 900; animation: pop .5s ease-out; }
+  /* 爬樹 */
+  .climb-wrap { flex: 1; display: flex; gap: 14px; align-items: stretch; min-height: 0; }
+  .trunk-bar { width: 64px; border-radius: 32px; position: relative; background:
+      repeating-linear-gradient(0deg, #7a4a1f 0 18px, #8f5a28 18px 22px); box-shadow: inset 0 0 0 3px rgba(0,0,0,.25); }
+  .trunk-bar .top { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); font-size: 54px; }
+  .trunk-bar .monkey { position: absolute; left: 50%; transform: translate(-50%, 50%); font-size: 46px; transition: bottom .12s; }
+  .pads { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .pad { border-radius: 22px; font-size: 30px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-direction: column;
+    background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); color: var(--ink); box-shadow: 0 6px 0 var(--gold-600);
+    touch-action: none; }
+  .pad.next { outline: 5px solid #fff; outline-offset: -5px; animation: pulse .6s infinite; }
+  .pad.off { filter: grayscale(.6) brightness(.8); box-shadow: 0 2px 0 var(--gold-600); }
+  .pad small { font-size: 15px; font-weight: 700; }
+  /* 搖椰子 */
+  .tree { position: relative; height: 300px; width: 100%; max-width: 340px; margin: 0 auto; }
+  .tree .crown { position: absolute; left: 50%; top: 0; transform: translateX(-50%); font-size: 170px; line-height: 1; }
+  .tree .nut { position: absolute; font-size: 42px; transition: opacity .2s; }
+  .tree .nut.shaking { animation: wobble .25s; }
+  .tree .nut.gone { animation: fall 1.1s ease-in forwards; }
+  .meter { height: 18px; border-radius: 9px; background: rgba(0,0,0,.3); overflow: hidden; }
+  .meter > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-400), #fff3c4); transition: width .1s; }
+  .nuts-row { font-size: 34px; letter-spacing: 4px; }
+  /* 拔河 */
+  .tap-pad { flex: 1; min-height: 260px; border-radius: 26px; display: flex; align-items: center; justify-content: center; flex-direction: column;
+    font-size: 46px; font-weight: 900; color: var(--ink); touch-action: none;
+    background: radial-gradient(circle at 50% 40%, #fff3c4, var(--gold-500)); box-shadow: 0 8px 0 var(--gold-600); }
+  .tap-pad:active { transform: translateY(4px); box-shadow: 0 3px 0 var(--gold-600); }
+  .rope { position: relative; height: 34px; border-radius: 17px; background: linear-gradient(90deg, rgba(37,99,201,.6), rgba(0,0,0,.25) 50%, rgba(224,38,44,.7)); }
+  .rope .mark { position: absolute; top: -8px; width: 8px; height: 50px; background: #fff; border-radius: 4px; left: 50%; transform: translateX(-50%); transition: left .25s; box-shadow: 0 0 10px #fff; }
+  .rope .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.5); }
+  .rope-labels { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.15); font-size: 14px; font-weight: 700; }
+  .vs { font-size: 26px; font-weight: 900; }
+  .perm { width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo gold-text" style="font-size:20px"><img src="/img/logo.svg" alt="" onerror="this.remove()">全鋒尾牙</div>
+  <div class="who" id="who"></div>
+</header>
+<main>
+  <!-- 連線中 -->
+  <section class="view center" id="vConn"><div class="big-emoji">🧧</div><p>連線中…</p></section>
+
+  <!-- 登錄 -->
+  <section class="view hidden" id="vLogin">
+    <div style="text-align:center;margin:6px 0 4px">
+      <h1 class="gold-text" id="title">全鋒汽車 尾牙互動競賽</h1>
+      <p class="muted">登錄後即可參加遊戲</p>
+    </div>
+    <form class="card" id="loginForm" autocomplete="on">
+      <label for="fPhone">手機號碼</label>
+      <input id="fPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel">
+      <label for="fName" style="margin-top:12px">名字（遊戲中只顯示名字）</label>
+      <input id="fName" type="text" maxlength="12" placeholder="例如：王小明" autocomplete="name">
+      <label for="fDept" style="margin-top:12px">部門</label>
+      <select id="fDept"><option value="">請選擇部門</option></select>
+      <p class="err hidden" id="loginErr" style="margin-top:12px"></p>
+      <button class="btn" type="submit" style="width:100%;margin-top:16px;font-size:20px">開始參賽 🎉</button>
+      <p class="muted" style="margin-top:12px;font-size:12px">手機號碼僅供本次尾牙對獎聯絡使用，不會顯示在畫面上，活動結束後刪除。</p>
+    </form>
+  </section>
+
+  <!-- 拔河淘汰登出 -->
+  <section class="view center hidden" id="vOut">
+    <div class="big-emoji">🙇</div>
+    <h1>你的部門已淘汰</h1>
+    <p id="outMsg">已自動登出，感謝參與！<br>一起看大螢幕幫其他部門加油吧！</p>
+  </section>
+
+  <!-- 大廳 -->
+  <section class="view center hidden" id="vLobby">
+    <div class="big-emoji">🐒</div>
+    <h1>嗨，<span id="lobbyName"></span>！</h1>
+    <p>登錄成功，請看大螢幕<br>等待主持人開始遊戲</p>
+    <div class="card" style="width:100%">
+      <p style="font-weight:700;margin-bottom:10px">遊戲需要搖晃手機，請先開啟感應</p>
+      <button class="btn perm" id="btnPermLobby">📳 開啟搖晃感應</button>
+      <p class="muted" id="shakeTest" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <!-- 椰子樹 -->
+  <section class="view hidden" id="vCoco">
+    <div class="view center" id="cWait">
+      <div class="big-emoji">🌴</div>
+      <h1>猴子搖椰子</h1>
+      <p>第一關：左右輪流點，讓猴子爬上樹<br>第二關：用力搖手機，搖下 <b id="cNutsTotal">5</b> 顆椰子</p>
+      <p class="muted">前 <b id="cWinTotal">3</b> 名獲勝，等待主持人開始…</p>
+      <button class="btn perm" id="btnPermCoco">📳 開啟搖晃感應</button>
+    </div>
+    <div class="view center hidden" id="cCount"><p>準備…</p><div class="count" id="cCountNum">3</div></div>
+    <div class="view hidden" id="cClimb">
+      <div style="text-align:center"><h2>左右輪流點！爬上椰子樹</h2><p class="muted" id="climbTxt"></p></div>
+      <div class="climb-wrap">
+        <div class="trunk-bar"><div class="top">🌴</div><div class="monkey" id="monkey" style="bottom:0">🐒</div></div>
+        <div class="pads">
+          <div class="pad next" id="padL">左<small>點我</small></div>
+          <div class="pad off" id="padR">右<small>點我</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="view hidden" id="cShake" style="text-align:center">
+      <h2>用力搖手機！🥥</h2>
+      <div class="nuts-row" id="nutsRow"></div>
+      <div class="tree" id="tree"><div class="crown">🌴</div></div>
+      <div class="meter"><i id="nutMeter"></i></div>
+      <p class="muted" id="shakeTxt"></p>
+      <button class="btn perm hidden" id="btnPermShake">📳 開啟搖晃感應</button>
+      <button class="btn hidden" id="btnFakeShake" style="padding:22px">👆 點我代替搖晃（測試模式）</button>
+    </div>
+    <div class="view center hidden" id="cDone">
+      <div class="big-emoji" id="doneEmoji">🏆</div>
+      <h1 id="doneTitle"></h1>
+      <p id="doneTxt"></p>
+    </div>
+    <div class="view center hidden" id="cOver">
+      <div class="big-emoji">🎊</div>
+      <h1>比賽結束</h1>
+      <div class="card" style="width:100%" id="cOverList"></div>
+    </div>
+  </section>
+
+  <!-- 拔河 -->
+  <section class="view hidden" id="vTug">
+    <div style="text-align:center"><span class="badge" id="tMatch"></span></div>
+    <div class="view center" id="tIdle"><div class="big-emoji">🪢</div><h1>部門拔河擂台賽</h1><p>等待主持人開始…</p><p class="muted" id="tMyGroup"></p></div>
+    <div class="view center hidden" id="tInfo">
+      <div class="vs" id="tVs"></div>
+      <div class="big-emoji" id="tInfoEmoji">⏳</div>
+      <h1 id="tInfoTitle"></h1>
+      <p id="tInfoTxt"></p>
+      <button class="btn hidden" id="btnJoin" style="font-size:26px;padding:22px 36px;animation:pulse 1s infinite">🙋 加入拔河！</button>
+      <p class="err hidden" id="joinErr"></p>
+    </div>
+    <div class="view center hidden" id="tCount"><p id="tCountTeam"></p><div class="count" id="tCountNum">3</div></div>
+    <div class="view hidden" id="tPlay">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="tPlayTeam"></h2><span class="badge" id="tPlaySec"></span>
+      </div>
+      <div class="rope-labels"><span id="tRopeL"></span><span id="tRopeR"></span></div>
+      <div class="rope"><div class="mid"></div><div class="mark" id="tMark"></div></div>
+      <div class="tap-pad" id="tugPad">狂點！<small style="font-size:18px" id="tMyTaps">0 下</small></div>
+    </div>
+  </section>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const LS = 'weiya_phone';
+const socket = io({ transports: ['websocket', 'polling'] });
+let pub = null, me = null, mine = null, outByTug = false, deptsFilled = '';
+let ccDeadline = 0, tugDeadline = 0;
+
+// 本機計數（樂觀顯示），以伺服器回傳校正
+const pend = { t: 0, s: 0, g: 0 };
+const loc = { climb: 0, shakes: 0, taps: 0 };
+let lastSide = 'R';
+
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function only(group, id) { group.forEach((g) => show(g, g === id)); }
+const VIEWS = ['vConn', 'vLogin', 'vOut', 'vLobby', 'vCoco', 'vTug'];
+
+/* ---------- 連線與登錄 ---------- */
+socket.on('connect', () => {
+  flight.t = flight.s = flight.g = 0;
+  const ph = localStorage.getItem(LS);
+  socket.emit('hello', { role: 'player', phone: ph }, (res) => {
+    if (res && res.ok) { me = res.player; mine = res.me; syncLocal(true); }
+    else { me = null; if (ph) localStorage.removeItem(LS); }
+    render();
+  });
+});
+socket.on('disconnect', () => { only(VIEWS, 'vConn'); });
+socket.on('pub', (s) => {
+  pub = s;
+  ccDeadline = Date.now() + s.coconut.msLeft;
+  tugDeadline = Date.now() + s.tug.msLeft;
+  fillDepts();
+  render();
+});
+socket.on('me', (m) => { mine = m; syncLocal(false); render(); });
+socket.on('tug:out', () => { outByTug = true; doLogout(); });
+socket.on('kicked', () => { doLogout(); });
+
+function doLogout() {
+  localStorage.removeItem(LS);
+  me = null; mine = null;
+  socket.emit('logout');
+  render();
+}
+
+function fillDepts() {
+  if (!pub) return;
+  const key = pub.depts.join('|');
+  if (key === deptsFilled) return;
+  deptsFilled = key;
+  const sel = $('fDept'), cur = sel.value;
+  sel.innerHTML = '<option value="">請選擇部門</option>';
+  pub.depts.forEach((d) => { const o = document.createElement('option'); o.value = d; o.textContent = d; sel.appendChild(o); });
+  sel.value = cur;
+  $('title').textContent = pub.title;
+}
+
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const phone = $('fPhone').value.replace(/\D/g, '');
+  socket.emit('register', { phone, name: $('fName').value, dept: $('fDept').value }, (res) => {
+    if (!res.ok) { $('loginErr').textContent = res.msg; show('loginErr', true); return; }
+    show('loginErr', false);
+    localStorage.setItem(LS, phone);
+    me = res.player; mine = res.me; outByTug = false; syncLocal(true);
+    render();
+  });
+});
+
+/* ---------- 計數同步 ---------- */
+const flight = { t: 0, s: 0, g: 0 }; // 已送出、尚未收到回覆
+function syncLocal() {
+  if (!mine) return;
+  const c = mine.coconut;
+  loc.climb = (c ? c.climb : 0) + flight.t + pend.t;
+  loc.shakes = (c ? c.shakes : 0) + flight.s + pend.s;
+  loc.taps = (mine.tug ? mine.tug.taps : 0) + flight.g + pend.g;
+}
+setInterval(() => {
+  if (!me || !(pend.t || pend.s || pend.g)) return;
+  const batch = { t: pend.t, s: pend.s, g: pend.g };
+  pend.t = pend.s = pend.g = 0;
+  flight.t += batch.t; flight.s += batch.s; flight.g += batch.g;
+  socket.emit('in', batch, (m) => {
+    flight.t -= batch.t; flight.s -= batch.s; flight.g -= batch.g;
+    mine = m; syncLocal(); render();
+  });
+}, 150);
+
+/* ---------- 搖晃偵測 ---------- */
+let motionOn = false, armed = true, lastShake = 0, testShakes = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity || e.acceleration;
+  if (!a || a.x == null) return;
+  motionOn = true;
+  const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+  const th = pub ? pub.coconut.cfg.shakeThreshold : 19;
+  const now = Date.now();
+  if (!armed && mag < th - 6) armed = true;
+  if (armed && mag > th && now - lastShake > 200) { armed = false; lastShake = now; onShake(); }
+}
+async function enableMotion() {
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r !== 'granted') { alertPerm(); return; }
+    }
+    window.addEventListener('devicemotion', onMotion);
+    localStorage.setItem('weiya_motion', '1');
+    setTimeout(render, 600);
+  } catch (err) { alertPerm(); }
+}
+function alertPerm() {
+  $('shakeTest').textContent = '無法開啟感應，請到手機設定允許「動作與方向」，或重新整理後再按一次。';
+}
+// Android 不需授權，直接監聽
+if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') {
+  window.addEventListener('devicemotion', onMotion);
+}
+['btnPermLobby', 'btnPermCoco', 'btnPermShake'].forEach((id) => $(id).addEventListener('click', enableMotion));
+
+function inShakePhase() {
+  return me && pub && pub.mode === 'coconut' && pub.coconut.phase === 'playing' &&
+    loc.climb >= pub.coconut.cfg.climbTaps && !(mine && mine.coconut && mine.coconut.done);
+}
+function onShake() {
+  if (inShakePhase()) {
+    pend.s++; loc.shakes++;
+    if (navigator.vibrate) navigator.vibrate(15);
+    wobbleNut();
+    render();
+  } else {
+    testShakes++;
+    $('shakeTest').textContent = `✅ 感應正常！已偵測到 ${testShakes} 次搖晃`;
+  }
+}
+$('btnFakeShake').addEventListener('click', () => { if (pub && pub.coconut.cfg.tapFallback) onShake(); });
+
+/* ---------- 爬樹 ---------- */
+function tapSide(side) {
+  if (!pub || pub.coconut.phase !== 'playing') return;
+  const cfg = pub.coconut.cfg;
+  if (loc.climb >= cfg.climbTaps || side === lastSide) return;
+  lastSide = side;
+  pend.t++; loc.climb++;
+  if (navigator.vibrate) navigator.vibrate(8);
+  render();
+}
+$('padL').addEventListener('pointerdown', (e) => { e.preventDefault(); tapSide('L'); });
+$('padR').addEventListener('pointerdown', (e) => { e.preventDefault(); tapSide('R'); });
+
+/* ---------- 拔河 ---------- */
+$('tugPad').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (!pub || pub.tug.phase !== 'playing' || !mine || !mine.tug.team) return;
+  pend.g++; loc.taps++;
+  $('tMyTaps').textContent = loc.taps + ' 下';
+});
+$('btnJoin').addEventListener('click', () => {
+  socket.emit('tug:join', {}, (res) => {
+    if (res.me) mine = res.me;
+    if (!res.ok) { $('joinErr').textContent = res.msg || '無法加入'; show('joinErr', true); }
+    else show('joinErr', false);
+    render();
+  });
+});
+
+/* ---------- 椰子動畫 ---------- */
+const NUT_POS = [[18, 34], [62, 30], [36, 46], [8, 52], [70, 50], [50, 22], [26, 22], [80, 36], [44, 58], [60, 60]];
+let builtNuts = 0;
+function buildTree(n) {
+  if (builtNuts === n) return;
+  builtNuts = n;
+  const tree = $('tree');
+  tree.querySelectorAll('.nut').forEach((x) => x.remove());
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'nut'; d.textContent = '🥥';
+    d.style.left = NUT_POS[i][0] + '%'; d.style.top = NUT_POS[i][1] + '%';
+    tree.appendChild(d);
+  }
+}
+function wobbleNut() {
+  const n = [...$('tree').querySelectorAll('.nut:not(.gone)')][0];
+  if (!n) return;
+  n.classList.remove('shaking'); void n.offsetWidth; n.classList.add('shaking');
+}
+
+/* ---------- 畫面 ---------- */
+function secLeft(dl) { return Math.max(0, Math.ceil((dl - Date.now()) / 1000)); }
+
+function render() {
+  if (!socket.connected) { only(VIEWS, 'vConn'); return; }
+  if (!pub) return;
+  $('who').textContent = me ? `${me.name}｜${me.dept}` : '';
+  if (outByTug && !me) { only(VIEWS, 'vOut'); return; }
+  if (!me) { only(VIEWS, 'vLogin'); return; }
+  if (pub.mode === 'coconut') { only(VIEWS, 'vCoco'); renderCoco(); return; }
+  if (pub.mode === 'tug') {
+    if (mine && mine.tug.out) { only(VIEWS, 'vOut'); return; }
+    only(VIEWS, 'vTug'); renderTug(); return;
+  }
+  only(VIEWS, 'vLobby');
+  $('lobbyName').textContent = me.name;
+  show('btnPermLobby', !motionOn);
+  if (motionOn && !testShakes) $('shakeTest').textContent = '✅ 感應已開啟，搖一下試試看！';
+}
+
+const CC = ['cWait', 'cCount', 'cClimb', 'cShake', 'cDone', 'cOver'];
+function renderCoco() {
+  const C = pub.coconut, cfg = C.cfg, my = mine && mine.coconut;
+  $('cNutsTotal').textContent = cfg.coconuts;
+  $('cWinTotal').textContent = cfg.winners;
+  if (C.phase === 'idle') { only(CC, 'cWait'); show('btnPermCoco', !motionOn); return; }
+  if (C.phase === 'countdown') { only(CC, 'cCount'); $('cCountNum').textContent = Math.max(1, secLeft(ccDeadline)); lastSide = 'R'; return; }
+  if (my && my.done) {
+    only(CC, 'cDone');
+    const win = my.rank <= cfg.winners;
+    $('doneEmoji').textContent = win ? ['🥇', '🥈', '🥉'][my.rank - 1] || '🏆' : '👏';
+    $('doneTitle').textContent = win ? `恭喜！第 ${my.rank} 名` : '完成了！';
+    $('doneTxt').textContent = win ? '請等待主持人唱名領獎' : `你是第 ${my.rank} 位完成，差一點點就進前 ${cfg.winners} 名！`;
+    return;
+  }
+  if (C.phase === 'finished') {
+    only(CC, 'cOver');
+    const box = $('cOverList'); box.innerHTML = '';
+    C.winners.forEach((w, i) => {
+      const p = document.createElement('p');
+      p.style.fontSize = '20px'; p.style.fontWeight = '700';
+      p.textContent = `${['🥇', '🥈', '🥉'][i] || '🏆'} ${w.name}（${w.dept}）`;
+      box.appendChild(p);
+    });
+    return;
+  }
+  // playing
+  if (loc.climb < cfg.climbTaps) {
+    only(CC, 'cClimb');
+    const pct = loc.climb / cfg.climbTaps;
+    $('monkey').style.bottom = `calc(${pct * 100}% - ${pct * 46}px)`;
+    $('climbTxt').textContent = `${loc.climb} / ${cfg.climbTaps}`;
+    $('padL').className = 'pad ' + (lastSide === 'R' ? 'next' : 'off');
+    $('padR').className = 'pad ' + (lastSide === 'L' ? 'next' : 'off');
+    return;
+  }
+  only(CC, 'cShake');
+  buildTree(cfg.coconuts);
+  const fallen = Math.min(cfg.coconuts, Math.floor(loc.shakes / cfg.shakesPerCoconut));
+  const nuts = [...$('tree').querySelectorAll('.nut')];
+  nuts.forEach((n, i) => { if (i < fallen && !n.classList.contains('gone')) n.classList.add('gone'); });
+  $('nutsRow').textContent = '🥥'.repeat(fallen) + '⚪'.repeat(cfg.coconuts - fallen);
+  $('nutMeter').style.width = ((loc.shakes % cfg.shakesPerCoconut) / cfg.shakesPerCoconut * 100) + '%';
+  $('shakeTxt').textContent = `已搖下 ${fallen} / ${cfg.coconuts} 顆`;
+  show('btnPermShake', !motionOn && !cfg.tapFallback);
+  show('btnFakeShake', !!cfg.tapFallback);
+}
+
+const TT = ['tIdle', 'tInfo', 'tCount', 'tPlay'];
+function renderTug() {
+  const T = pub.tug, my = mine ? mine.tug : {};
+  const myTeam = my.team, myGroup = my.group;
+  $('tMatch').textContent = T.matchNo ? `第 ${T.matchNo} 戰 / 共 ${T.totalMatches} 戰` : '部門拔河擂台賽';
+  $('tMyGroup').textContent = myGroup ? `你的組別：${myGroup}` : '你的部門沒有在拔河名單中';
+  const vs = T.holder && T.challenger ? `${T.holder.name} 🆚 ${T.challenger.name}` : '';
+  if (T.phase === 'idle') { only(TT, 'tIdle'); return; }
+  if (T.phase === 'countdown' && myTeam) {
+    only(TT, 'tCount'); $('tCountTeam').textContent = `${myTeam} 準備！`;
+    $('tCountNum').textContent = Math.max(1, secLeft(tugDeadline)); loc.taps = 0; return;
+  }
+  if (T.phase === 'playing' && myTeam) {
+    only(TT, 'tPlay');
+    $('tPlayTeam').textContent = `我是【${myTeam}】`;
+    $('tPlaySec').textContent = `剩 ${secLeft(tugDeadline)} 秒`;
+    const iAmHolder = T.holder && myTeam === T.holder.name;
+    // 自己的隊伍永遠在左邊
+    const pos = iAmHolder ? T.pos : -T.pos;
+    $('tRopeL').textContent = `我方 ${iAmHolder ? T.avgH : T.avgC}`;
+    $('tRopeR').textContent = `${iAmHolder ? T.avgC : T.avgH} 對手`;
+    $('tMark').style.left = (50 - pos * 45) + '%';
+    $('tMyTaps').textContent = loc.taps + ' 下';
+    return;
+  }
+  only(TT, 'tInfo');
+  $('tVs').textContent = vs;
+  show('btnJoin', false);
+  if (T.phase !== 'joining') show('joinErr', false);
+  if (T.phase === 'champion') {
+    $('tInfoEmoji').textContent = '🏆'; $('tVs').textContent = '';
+    $('tInfoTitle').textContent = `冠軍：${T.champion}`;
+    $('tInfoTxt').textContent = myGroup === T.champion ? '恭喜！你的部門守住擂台到最後！' : '感謝大家熱情參與！';
+    return;
+  }
+  if (T.phase === 'result' && T.lastResult) {
+    const r = T.lastResult;
+    $('tVs').textContent = '';
+    $('tInfoEmoji').textContent = myGroup === r.winner ? '🎉' : '🪢';
+    $('tInfoTitle').textContent = `${r.winner} 獲勝！`;
+    $('tInfoTxt').textContent = myGroup === r.winner ? '守擂成功！等待下一位挑戰者…' : `平均每人：${r.holder} ${r.avgH} 下、${r.challenger} ${r.avgC} 下`;
+    return;
+  }
+  const inMatch = T.holder && T.challenger && (myGroup === T.holder.name || myGroup === T.challenger.name);
+  if (T.phase === 'joining') {
+    const left = secLeft(tugDeadline);
+    if (myTeam) {
+      const t = myTeam === T.holder.name ? T.holder : T.challenger;
+      $('tInfoEmoji').textContent = '💪';
+      $('tInfoTitle').textContent = `已加入【${myTeam}】`;
+      $('tInfoTxt').textContent = `目前 ${t.size} / ${T.cap} 人，${left} 秒後開賽`;
+    } else if (inMatch) {
+      $('tInfoEmoji').textContent = '📣';
+      $('tInfoTitle').textContent = `輪到【${myGroup}】上場！`;
+      $('tInfoTxt').textContent = `每隊最多 ${T.cap} 人，先按先上，剩 ${left} 秒`;
+      show('btnJoin', true);
+    } else {
+      $('tInfoEmoji').textContent = '⏳';
+      $('tInfoTitle').textContent = '還沒輪到你的部門';
+      $('tInfoTxt').textContent = '看大螢幕幫大家加油！';
+    }
+    return;
+  }
+  // countdown/playing 但沒上場
+  $('tInfoEmoji').textContent = '📺';
+  $('tInfoTitle').textContent = T.phase === 'playing' ? '比賽進行中！' : '即將開賽';
+  $('tInfoTxt').textContent = inMatch ? '這一戰名額已滿，幫隊友加油！' : '看大螢幕幫大家加油！';
+}
+setInterval(() => { if (pub && (pub.mode !== 'lobby')) render(); }, 200);
+</script>
+</body>
+</html>

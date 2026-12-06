@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大螢幕｜全鋒尾牙互動競賽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  body { overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 1.6vh 2.5vw; border-bottom: 2px solid rgba(255,211,107,.35);
+    background: linear-gradient(180deg, rgba(0,0,0,.25), transparent); }
+  header .logo { font-size: 2.2vw; }
+  header .stat { font-size: 1.5vw; font-weight: 700; }
+  header .stat b { color: var(--gold-400); font-size: 2vw; }
+  main { flex: 1; position: relative; min-height: 0; }
+  .scene { position: absolute; inset: 0; padding: 2.5vh 2.5vw; display: flex; gap: 2vw; }
+  .qr-card { background: #fff; border-radius: 1.6vw; padding: 1.4vw; text-align: center; color: var(--ink); box-shadow: 0 0 0 .5vw var(--gold-500), 0 2vh 5vh rgba(0,0,0,.4); }
+  .qr-card img { display: block; width: 100%; height: auto; }
+  .qr-card .cap { font-weight: 900; font-size: 1.8vw; margin-top: .6vh; }
+  .qr-card .url { font-size: 1vw; opacity: .7; word-break: break-all; }
+  h1.big { font-size: 4.4vw; margin: 0; font-weight: 900; line-height: 1.15; }
+  /* 大廳 */
+  #sLobby { align-items: center; }
+  #sLobby .left { width: 34vw; display: flex; flex-direction: column; gap: 2vh; align-items: center; }
+  #sLobby .right { flex: 1; height: 100%; display: flex; flex-direction: column; gap: 2vh; }
+  .chips { display: flex; flex-wrap: wrap; gap: .8vw; align-content: flex-start; overflow: hidden; flex: 1; }
+  .chip { background: rgba(255,255,255,.12); border: 1px solid rgba(255,211,107,.4); border-radius: 999px; padding: .6vh 1.2vw; font-size: 1.5vw; font-weight: 700; animation: pop .5s; }
+  .chip small { opacity: .65; font-size: .75em; margin-left: .4vw; }
+  /* 椰子樹 */
+  #sCoco { flex-direction: column; gap: 1.5vh; }
+  .coco-top { display: flex; justify-content: space-between; align-items: center; }
+  .coco-body { flex: 1; display: flex; gap: 2vw; min-height: 0; }
+  .lanes { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); gap: .8vw; }
+  .lane { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .lane .area { position: relative; flex: 1; width: 100%; }
+  .lane .trunk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 1.3vw; height: 86%;
+    background: repeating-linear-gradient(0deg, #7a4a1f 0 1.4vh, #96602c 1.4vh 1.8vh); border-radius: .6vw; }
+  .lane .crown { position: absolute; top: 0; z-index: 2; left: 50%; transform: translateX(-50%); font-size: 6.2vw; line-height: 1; }
+  .lane .nuts { position: absolute; top: 9%; z-index: 3; left: 0; right: 0; text-align: center; font-size: 1.5vw; letter-spacing: -.2vw; }
+  .lane .monkey { position: absolute; z-index: 4; left: 50%; transform: translate(-50%, 50%); font-size: 3vw; transition: bottom .3s; }
+  .lane .name { font-size: 1.35vw; font-weight: 900; margin-top: .8vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .lane .dept { font-size: .95vw; opacity: .7; }
+  .lane .rank { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); font-size: 3.4vw; animation: pop .6s; }
+  .lane .pos { position: absolute; bottom: -.5vh; left: .2vw; font-size: 1vw; font-weight: 900; color: var(--gold-300); }
+  .side { width: 22vw; display: flex; flex-direction: column; gap: 1.6vh; }
+  .win-row { display: flex; align-items: center; gap: .8vw; font-size: 1.8vw; font-weight: 900; padding: 1vh 0; border-bottom: 1px dashed rgba(255,211,107,.35); }
+  .win-row small { font-size: .6em; opacity: .7; font-weight: 700; }
+  .ticker { font-size: 1.4vw; line-height: 1.7; }
+  .ticker div { animation: pop .4s; }
+  .qr-mini { width: 11vw; }
+  /* 拔河 */
+  #sTug { flex-direction: column; gap: 2vh; }
+  .tug-top { display: flex; justify-content: space-between; align-items: center; gap: 2vw; }
+  .tug-top h1 { white-space: nowrap; }
+  .groups { display: flex; flex-wrap: wrap; gap: .5vw; justify-content: flex-end; flex: 1; }
+  .groups span { font-size: 1vw; padding: .3vh .7vw; border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 700; }
+  .groups span.out { opacity: .35; text-decoration: line-through; }
+  .groups span.now { background: var(--gold-400); color: var(--ink); }
+  .tug-body { flex: 1; display: flex; gap: 2vw; align-items: stretch; min-height: 0; }
+  .team { flex: 1; border-radius: 1.6vw; padding: 2vh 1.5vw; display: flex; flex-direction: column; gap: 1.2vh; }
+  .team.h { background: linear-gradient(160deg, rgba(37,99,201,.55), rgba(10,30,80,.6)); border: 2px solid #7fb0ff; }
+  .team.c { background: linear-gradient(160deg, rgba(224,38,44,.6), rgba(80,0,0,.6)); border: 2px solid #ffa0a0; }
+  .team .role { font-size: 1.3vw; font-weight: 700; opacity: .85; }
+  .team .tname { font-size: 3.4vw; font-weight: 900; line-height: 1.1; }
+  .team .tdepts { font-size: 1.1vw; opacity: .75; }
+  .team .size { font-size: 1.8vw; font-weight: 900; color: var(--gold-300); }
+  .team .members { display: flex; flex-wrap: wrap; gap: .5vw; align-content: flex-start; }
+  .team .members span { background: rgba(255,255,255,.15); border-radius: 999px; padding: .4vh .9vw; font-size: 1.3vw; font-weight: 700; animation: pop .4s; }
+  .join-mid { width: 28vw; display: flex; flex-direction: column; align-items: center; gap: 1.5vh; text-align: center; }
+  .join-mid .sec { font-size: 5vw; font-weight: 900; color: var(--gold-400); line-height: 1; }
+  .arena { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4vh; }
+  .arena-names { display: flex; justify-content: space-between; align-items: flex-end; }
+  .arena-names .n { font-size: 4vw; font-weight: 900; }
+  .arena-names .avg { font-size: 1.6vw; opacity: .85; }
+  .rope-wrap { position: relative; height: 16vh; }
+  .rope-line { position: absolute; left: 0; right: 0; top: 50%; height: 3.2vh; transform: translateY(-50%); border-radius: 2vh;
+    background: repeating-linear-gradient(115deg, #c9a063 0 1.2vw, #a77a3c 1.2vw 2.4vw); box-shadow: 0 .6vh 1.4vh rgba(0,0,0,.4); }
+  .rope-zone { position: absolute; top: 0; bottom: 0; width: .5vw; background: rgba(255,255,255,.7); }
+  .rope-flag { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 7vw; transition: left .25s linear; filter: drop-shadow(0 0 1vw rgba(255,255,255,.6)); }
+  .arena-time { text-align: center; font-size: 7vw; font-weight: 900; color: var(--gold-400); line-height: 1; }
+  .history { font-size: 1.2vw; opacity: .85; text-align: center; }
+  /* 疊加 */
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+    background: radial-gradient(circle, rgba(110,7,13,.92), rgba(40,0,4,.97)); z-index: 5; text-align: center; }
+  .overlay .count { font-size: 24vw; font-weight: 900; line-height: 1; animation: pop .5s; }
+  .podium { display: flex; align-items: flex-end; gap: 2vw; margin-top: 2vh; }
+  .podium .p { width: 18vw; text-align: center; }
+  .podium .blk { border-radius: 1vw 1vw 0 0; background: linear-gradient(180deg, var(--gold-300), var(--gold-600)); color: var(--ink);
+    font-size: 5vw; font-weight: 900; display: flex; align-items: flex-start; justify-content: center; padding-top: 1vh; }
+  .podium .pn { font-size: 2.4vw; font-weight: 900; margin-bottom: 1vh; animation: pop .7s; }
+  .podium .pd { font-size: 1.3vw; opacity: .8; margin-bottom: .6vh; }
+  .confetti { position: absolute; top: -5vh; font-size: 2.4vw; animation: fall 4s linear infinite; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo gold-text"><img src="/img/logo.svg" alt="" onerror="this.remove()"><span id="hTitle">全鋒汽車 尾牙互動競賽</span></div>
+  <div class="stat">已登錄 <b id="hCount">0</b> 人　在線 <b id="hOnline">0</b></div>
+</header>
+<main>
+  <section class="scene" id="sConn" style="align-items:center;justify-content:center"><h1 class="big">連線中…</h1></section>
+
+  <!-- 大廳 -->
+  <section class="scene hidden" id="sLobby">
+    <div class="left">
+      <h1 class="big gold-text" style="text-align:center">掃碼參賽</h1>
+      <div class="qr-card" style="width:26vw"><img class="qrimg" alt="QR Code"><div class="cap">手機掃描 QR Code</div><div class="url qrurl"></div></div>
+    </div>
+    <div class="right">
+      <h1 class="big">歡迎加入！<span class="gold-text" style="font-size:.6em">登錄手機號碼與名字即可參賽</span></h1>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <!-- 椰子樹 -->
+  <section class="scene hidden" id="sCoco">
+    <div class="coco-top">
+      <h1 class="big gold-text" style="font-size:3.4vw">🐒 猴子搖椰子大賽</h1>
+      <div style="font-size:1.6vw;font-weight:700" id="cocoInfo"></div>
+    </div>
+    <div class="coco-body">
+      <div class="lanes" id="lanes"></div>
+      <div class="side">
+        <div class="card"><div style="font-size:1.5vw;font-weight:900;color:var(--gold-300)">🏆 前三名</div><div id="winList"></div></div>
+        <div class="card ticker" id="ticker" style="flex:1;overflow:hidden"></div>
+        <div class="qr-card qr-mini" style="align-self:center"><img class="qrimg" alt=""><div class="cap" style="font-size:1vw">還沒加入？掃我</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 拔河 -->
+  <section class="scene hidden" id="sTug">
+    <div class="tug-top">
+      <h1 class="big gold-text" style="font-size:3.4vw">🪢 部門拔河擂台賽 <span id="tugMatch" style="font-size:.55em"></span></h1>
+      <div class="groups" id="groups"></div>
+    </div>
+    <div class="tug-body" id="tugJoin">
+      <div class="team h"><div class="role">👑 擂主</div><div class="tname" id="jhName"></div><div class="tdepts" id="jhDepts"></div><div class="size" id="jhSize"></div><div class="members" id="jhMembers"></div></div>
+      <div class="join-mid">
+        <div style="font-size:1.7vw;font-weight:900" id="jCall"></div>
+        <div class="qr-card" style="width:22vw"><img class="qrimg" alt=""><div class="cap">掃碼加入拔河</div></div>
+        <div class="sec" id="jSec"></div><div style="font-size:1.3vw">秒後開賽</div>
+      </div>
+      <div class="team c"><div class="role">⚔️ 挑戰者</div><div class="tname" id="jcName"></div><div class="tdepts" id="jcDepts"></div><div class="size" id="jcSize"></div><div class="members" id="jcMembers"></div></div>
+    </div>
+    <div class="arena hidden" id="tugArena">
+      <div class="arena-names">
+        <div><div class="avg">👑 擂主　平均每人 <b id="aAvgH">0</b> 下</div><div class="n" style="color:#9cc2ff" id="aH"></div></div>
+        <div class="arena-time" id="aTime"></div>
+        <div style="text-align:right"><div class="avg">挑戰者　平均每人 <b id="aAvgC">0</b> 下</div><div class="n" style="color:#ffb0b0" id="aC"></div></div>
+      </div>
+      <div class="rope-wrap">
+        <div class="rope-line"></div>
+        <div class="rope-zone" style="left:15%"></div><div class="rope-zone" style="left:50%;opacity:.4"></div><div class="rope-zone" style="left:85%"></div>
+        <div class="rope-flag" id="aFlag" style="left:50%">🎀</div>
+      </div>
+      <div class="history" id="aHistory"></div>
+    </div>
+  </section>
+
+  <div class="overlay hidden" id="oCount"><div style="font-size:3vw;font-weight:900" id="oCountTitle"></div><div class="count gold-text" id="oCountNum">3</div></div>
+  <div class="overlay hidden" id="oWin"></div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const socket = io({ transports: ['websocket', 'polling'] });
+const JOIN_URL = location.origin + '/';
+document.querySelectorAll('.qrimg').forEach((i) => { i.src = '/qr?t=' + encodeURIComponent(JOIN_URL); });
+document.querySelectorAll('.qrurl').forEach((i) => { i.textContent = JOIN_URL; });
+
+let st = null, deadlineC = 0, deadlineT = 0, overlayKey = '';
+const SCENES = ['sConn', 'sLobby', 'sCoco', 'sTug'];
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+const only = (id) => SCENES.forEach((s) => show(s, s === id));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sec = (dl) => Math.max(0, Math.ceil((dl - Date.now()) / 1000));
+
+socket.on('connect', () => socket.emit('hello', { role: 'screen' }));
+socket.on('disconnect', () => only('sConn'));
+socket.on('screen', (s) => {
+  st = s;
+  deadlineC = Date.now() + s.coconut.msLeft;
+  deadlineT = Date.now() + s.tug.msLeft;
+  render();
+});
+
+function render() {
+  if (!st) return;
+  $('hTitle').textContent = st.title;
+  $('hCount').textContent = st.count;
+  $('hOnline').textContent = st.online;
+  if (st.mode === 'coconut') { only('sCoco'); renderCoco(); }
+  else if (st.mode === 'tug') { only('sTug'); renderTug(); }
+  else { only('sLobby'); renderLobby(); hideOverlays(); }
+}
+function hideOverlays() { show('oCount', false); show('oWin', false); overlayKey = ''; }
+
+let chipsKey = '';
+function renderLobby() {
+  const key = st.recent.map((r) => r.name + r.dept).join('|');
+  if (key === chipsKey) return;
+  chipsKey = key;
+  $('chips').innerHTML = st.recent.map((r) => `<span class="chip">${esc(r.name)}<small>${esc(r.dept)}</small></span>`).join('');
+}
+
+/* ---------- 椰子樹 ---------- */
+function renderCoco() {
+  const C = st.coconut, cfg = C.cfg;
+  $('cocoInfo').textContent = C.phase === 'idle' ? `參賽者請看手機，準備開始！（已登錄 ${st.count} 人）`
+    : `參賽 ${C.playing} 人｜${(C.elapsed / 1000).toFixed(0)} 秒｜搖下 ${cfg.coconuts} 顆椰子就完成`;
+  // 賽道
+  const lanes = [];
+  for (let i = 0; i < 10; i++) {
+    const p = C.top[i];
+    if (!p) { lanes.push('<div class="lane" style="opacity:.25"><div class="area"><div class="trunk"></div><div class="crown">🌴</div></div><div class="name">　</div><div class="dept">　</div></div>'); continue; }
+    const climbPct = Math.min(1, p.climb / cfg.climbTaps);
+    const bottom = climbPct * 70;
+    const nuts = '🥥'.repeat(cfg.coconuts - p.coconuts);
+    const rank = p.done && p.rank <= cfg.winners ? `<div class="rank">${['🥇', '🥈', '🥉'][p.rank - 1] || '🏆'}</div>` : (p.done ? '<div class="rank" style="font-size:2vw">✅</div>' : '');
+    lanes.push(`<div class="lane"><div class="area"><div class="trunk"></div><div class="crown">🌴</div><div class="nuts">${nuts}</div>${rank}
+      <div class="monkey" style="bottom:${bottom}%">🐒</div><div class="pos">${i + 1}</div></div>
+      <div class="name">${esc(p.name)}</div><div class="dept">${esc(p.dept)}</div></div>`);
+  }
+  $('lanes').innerHTML = lanes.join('');
+  $('winList').innerHTML = C.winners.length ? C.winners.map((w, i) =>
+    `<div class="win-row">${['🥇', '🥈', '🥉'][i] || '🏆'} ${esc(w.name)} <small>${esc(w.dept)}｜${w.sec}s</small></div>`).join('')
+    : '<div style="font-size:1.3vw;opacity:.7;padding:1vh 0">等待第一位完成者…</div>';
+  $('ticker').innerHTML = C.events.slice().reverse().map((e) => `<div>${esc(e)}</div>`).join('') || '<div style="opacity:.6">即時戰況會顯示在這裡</div>';
+
+  if (C.phase === 'countdown') {
+    show('oWin', false);
+    show('oCount', true);
+    $('oCountTitle').textContent = '🐒 猴子搖椰子　準備開始！';
+    $('oCountNum').textContent = Math.max(1, sec(deadlineC));
+  } else show('oCount', false);
+
+  if (C.phase === 'finished') {
+    const key = 'c' + C.winners.map((w) => w.name).join();
+    if (overlayKey !== key) {
+      overlayKey = key;
+      const w = C.winners;
+      const col = (i, h) => w[i] ? `<div class="p"><div class="pn">${esc(w[i].name)}</div><div class="pd">${esc(w[i].dept)}｜${w[i].sec}s</div><div class="blk" style="height:${h}vh">${i + 1}</div></div>` : '';
+      $('oWin').innerHTML = `<div style="font-size:3vw;font-weight:900">🎉 猴子搖椰子　得獎名單 🎉</div>
+        <div class="podium">${col(1, 22)}${col(0, 32)}${col(2, 15)}</div>${confetti()}`;
+    }
+    show('oWin', true);
+  } else if (C.phase !== 'countdown') { show('oWin', false); overlayKey = ''; }
+}
+function confetti() {
+  let s = '';
+  const items = ['🧧', '✨', '🎊', '💰', '🥥'];
+  for (let i = 0; i < 26; i++) s += `<span class="confetti" style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 4).toFixed(2)}s">${items[i % items.length]}</span>`;
+  return s;
+}
+
+/* ---------- 拔河 ---------- */
+function renderTug() {
+  const T = st.tug;
+  $('tugMatch').textContent = T.matchNo ? `第 ${T.matchNo} 戰 / 共 ${T.totalMatches} 戰` : '';
+  // 組別狀態列
+  const now = [T.holder && T.holder.name, T.challenger && T.challenger.name];
+  $('groups').innerHTML = T.groups.map((g) =>
+    `<span class="${T.outGroups.includes(g) ? 'out' : now.includes(g) ? 'now' : ''}">${esc(g)}</span>`).join('');
+
+  if (T.phase === 'idle') {
+    show('tugJoin', false); show('tugArena', true);
+    $('aH').textContent = ''; $('aC').textContent = '';
+    $('aTime').textContent = '即將開始';
+    $('aHistory').textContent = '主持人開始後，系統會隨機抽出兩個部門對戰，贏的部門守擂，輸的部門淘汰';
+    hideOverlays(); return;
+  }
+  if (T.phase === 'joining') {
+    show('tugJoin', true); show('tugArena', false); hideOverlays();
+    fillTeam('jh', T.holder, T.cap); fillTeam('jc', T.challenger, T.cap);
+    const firstMatch = T.matchNo === 1;
+    $('jCall').textContent = firstMatch ? `請【${T.holder.name}】與【${T.challenger.name}】掃碼加入` : `請【${T.challenger.name}】掃碼挑戰！`;
+    $('jSec').textContent = sec(deadlineT);
+    return;
+  }
+  show('tugJoin', false); show('tugArena', true);
+  if (T.holder) { $('aH').textContent = T.holder.name; }
+  $('aC').textContent = T.challenger ? T.challenger.name : '';
+  $('aAvgH').textContent = T.avgH; $('aAvgC').textContent = T.avgC;
+  // 擂主在左；pos > 0 時旗子往左
+  $('aFlag').style.left = (50 - T.pos * 40) + '%';
+  $('aTime').textContent = T.phase === 'playing' ? sec(deadlineT) : '';
+  $('aHistory').textContent = T.history.map((h) => `第${h.matchNo}戰 ${h.winner} 勝 ${h.loser}`).join('　｜　');
+
+  if (T.phase === 'countdown') {
+    show('oWin', false); show('oCount', true);
+    $('oCountTitle').textContent = `${T.holder.name} 🆚 ${T.challenger.name}`;
+    $('oCountNum').textContent = Math.max(1, sec(deadlineT));
+  } else show('oCount', false);
+
+  if (T.phase === 'result' && T.lastResult) {
+    const r = T.lastResult, key = 'r' + r.matchNo;
+    if (overlayKey !== key) {
+      overlayKey = key;
+      $('oWin').innerHTML = `<div style="font-size:2.4vw">第 ${r.matchNo} 戰結果</div>
+        <div class="gold-text" style="font-size:7vw;font-weight:900;animation:pop .6s">${esc(r.winner)} 獲勝！</div>
+        <div style="font-size:2vw">${r.forfeit ? `${esc(r.loser)} 棄權` : `平均每人：${esc(r.holder)} ${r.avgH} 下 ／ ${esc(r.challenger)} ${r.avgC} 下`}</div>
+        <div style="font-size:1.8vw;opacity:.8">${esc(r.loser)} 淘汰　${T.remaining > 0 ? '下一位挑戰者即將登場…' : '最後一戰結束！'}</div>`;
+    }
+    show('oWin', true);
+  } else if (T.phase === 'champion') {
+    const key = 'champ' + T.champion;
+    if (overlayKey !== key) {
+      overlayKey = key;
+      $('oWin').innerHTML = `<div style="font-size:12vw;line-height:1;animation:pop .8s">🏆</div>
+        <div style="font-size:3vw;font-weight:900">WINNER</div>
+        <div class="gold-text" style="font-size:8vw;font-weight:900">${esc(T.champion)}</div>
+        <div style="font-size:1.6vw;opacity:.85;max-width:80vw">${T.history.map((h) => `第${h.matchNo}戰 ${esc(h.winner)} 勝 ${esc(h.loser)}`).join('　')}</div>${confetti()}`;
+    }
+    show('oWin', true);
+  } else if (T.phase !== 'countdown') { show('oWin', false); overlayKey = ''; }
+}
+function fillTeam(p, t, cap) {
+  if (!t) return;
+  $(p + 'Name').textContent = t.name;
+  $(p + 'Depts').textContent = t.depts.length > 1 || t.depts[0] !== t.name ? t.depts.join('、') : '';
+  $(p + 'Size').textContent = `${t.size} / ${cap} 人`;
+  $(p + 'Members').innerHTML = t.names.map((n) => `<span>${esc(n)}</span>`).join('');
+}
+setInterval(() => { if (st && st.mode !== 'lobby') render(); }, 250);
+</script>
+</body>
+</html>
