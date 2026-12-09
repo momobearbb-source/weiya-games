@@ -238,17 +238,13 @@ iframe {
 <body>
 <main class="shell">
   <div class="head">
-    <h1>全鋒尾牙競賽<span>雙畫面試玩</span></h1>
+    <h1>猴子搖椰子<span>手機與大螢幕試玩</span></h1>
     <div class="options">
-      <div class="game-picks" role="group" aria-label="選擇遊戲">
-        <button type="button" id="pickC" aria-pressed="true">猴子搖椰子</button>
-        <button type="button" id="pickT" aria-pressed="false">部門拔河</button>
-      </div>
       <button type="button" id="start" class="action">開始試玩</button>
     </div>
   </div>
   <div class="preview-help">
-    <p class="copy" id="hint" aria-live="polite">交替點擊「左、右」爬樹，抵達樹頂後點擊試搖。</p>
+    <p class="copy" id="hint" aria-live="polite">左右交替爬樹 30 下，每顆椰子搖 10 下。試玩可用點擊代替搖晃。</p>
     <label class="take-control" id="rankControl">取前<select id="take" aria-label="椰子賽取前幾名"><option value="3">三名</option><option value="5">五名</option></select></label>
   </div>
   <div class="screen-toggle" role="group" aria-label="切換畫面">
@@ -272,13 +268,13 @@ const childSource = __CHILD_SOURCE__;
 const childArt = __CHILD_ART__;
 const by = (id) => document.getElementById(id);
 const frame = { phone: by('phone'), screen: by('screen') };
-const departments = ['業務一部','客服部','車聯網','產發部','財務部','管理部'];
-const player = { name: '試玩玩家', dept: departments[0], scarf: 0 };
+const player = { name: '試玩玩家', scarf: 0 };
 const bots = ['珮珊','志豪','小瑜','家維','冠宇','怡安','佳欣','小林','大雄'];
-const cfg = { climbTaps: 12, coconuts: 5, winners: 3, shakesPerCoconut: 3, shakeThreshold: 19, tapFallback: true };
-const recent = [player, ...bots.map((name, i) => ({ name, dept: departments[(i + 1) % departments.length], scarf: i + 1 }))];
-let mode = 'coconut', phase = 'idle', end = 0, started = 0, myClimb = 0, myShakes = 0;
-let winners = [], events = [], joined = false, myTaps = 0, rivalTaps = 0, result = null;
+const cfg = { climbTaps: 30, coconuts: 5, winners: 3, shakesPerCoconut: 10, shakeThreshold: 19, tapFallback: true };
+const recent = [player, ...bots.map((name, i) => ({ name, scarf: i + 1 }))];
+const mode = 'coconut';
+let phase = 'idle', end = 0, started = 0, myClimb = 0, myShakes = 0;
+let winners = [], events = [];
 const ports = new Set();
 
 function message(target, event, value) {
@@ -296,7 +292,7 @@ function publicData() {
       const climb = Math.min(cfg.climbTaps, Math.floor(elapsed / (220 + i * 27)));
       const sec = elapsed - (220 + i * 27) * cfg.climbTaps;
       const coconuts = Math.min(i < cfg.winners - 1 ? 5 : 4, Math.max(0, Math.floor(sec / (1150 + i * 91))));
-      return { name, dept: departments[(i + 1) % departments.length], scarf: i + 1, climb, coconuts };
+      return { name, scarf: i + 1, climb, coconuts };
     })];
     for (const p of racers) {
       const rank = winners.findIndex((w) => w.name === p.name) + 1;
@@ -307,52 +303,36 @@ function publicData() {
   const lineup = mode === 'coconut' && phase === 'idle'
     ? recent.map((person) => ({ ...person, climb: 0, coconuts: 0, rank: 0, done: false, score: 0 }))
     : sorted;
-  const holderSize = joined || (mode === 'tug' && phase === 'idle') ? 1 : 0;
-  const avgH = Math.round(myTaps / Math.max(1, joined ? 1 : 0));
-  const avgC = rivalTaps;
-  const tug = { phase: mode === 'tug' ? phase : 'idle', msLeft, matchNo: phase === 'idle' ? 0 : 1, totalMatches: 1, cap: 10,
-    holder: {name: departments[0], depts: [departments[0]], names: holderSize ? [player.name] : [], size: holderSize},
-    challenger: {name: departments[1], depts: [departments[1]], names: [bots[0]], size: 1}, groups: departments.slice(0,2), outGroups: result ? [result.loser] : [],
-    avgH, avgC, pos: Math.tanh((avgH - avgC) / Math.max(3,(avgH + avgC) * .06)),
-    lastResult: result, champion: result?.winner, history: result ? [result] : [], remaining: 0 };
   const coconut = { phase: mode === 'coconut' ? phase : 'idle', msLeft, cfg, winners, playing: sorted.length, top: lineup, events, elapsed };
-  return { mode, title:'全鋒汽車 尾牙互動競賽', depts: departments, count: recent.length, online: recent.length, recent, coconut, tug };
+  return { mode, title:'全鋒汽車 尾牙互動競賽', count: recent.length, online: recent.length, recent, coconut };
 }
-function rankPlayer(name, dept, sec) {
+function rankPlayer(name, sec) {
   if (winners.some((w) => w.name === name) || winners.length >= cfg.winners) return;
-  winners.push({ name, dept, scarf: recent.find((p) => p.name === name)?.scarf, sec });
+  winners.push({ name, scarf: recent.find((p) => p.name === name)?.scarf, sec });
   events = [...events, name + ' 第 ' + winners.length + ' 名完成！'].slice(-6);
   if (winners.length >= cfg.winners) { phase = 'finished'; end = 0; }
 }
 function stepDemoOpponents(elapsed) {
   if (mode !== 'coconut' || phase !== 'playing') return;
-  for (const [i, time] of [8370, 9150, 10700, 12400].slice(0, cfg.winners - 1).entries()) {
-    if (elapsed >= time) rankPlayer(bots[i],departments[i + 1],+(time/1000).toFixed(1));
+  for (const [i, time] of [13200, 14700, 16900, 18400].slice(0, cfg.winners - 1).entries()) {
+    if (elapsed >= time) rankPlayer(bots[i],+(time/1000).toFixed(1));
   }
 }
 function own() {
   const rank = winners.findIndex((w) => w.name === player.name) + 1;
-  return { coconut: { climb: myClimb, shakes: myShakes, coconuts: Math.floor(myShakes / cfg.shakesPerCoconut), done: rank > 0, rank },
-    tug: { group: player.dept, team: joined ? player.dept : null, taps: myTaps, out: false } };
+  return { coconut: { climb: myClimb, shakes: myShakes, coconuts: Math.floor(myShakes / cfg.shakesPerCoconut), done: rank > 0, rank } };
 }
 function broadcast() {
   const snapshot = publicData();
   if (ports.has('phone')) message('phone','pub',snapshot);
   if (ports.has('screen')) message('screen','screen',snapshot);
 }
-function reset(next) {
-  mode = next;
+function reset() {
   phase = 'idle';
-  end = started = myClimb = myShakes = myTaps = rivalTaps = 0;
-  joined = false;
+  end = started = myClimb = myShakes = 0;
   winners = [];
   events = [];
-  result = null;
-  by('pickC').setAttribute('aria-pressed', next === 'coconut');
-  by('pickT').setAttribute('aria-pressed', next === 'tug');
-  by('rankControl').hidden = next !== 'coconut';
   by('start').textContent = '開始試玩';
-  by('hint').textContent = next === 'coconut' ? '交替點擊「左、右」爬樹，抵達樹頂後點擊試搖。' : '加入隊伍後，等倒數結束，再連續點擊「用力拉！」。';
   if (ports.has('phone')) message('phone','me',own());
   broadcast();
 }
@@ -361,10 +341,9 @@ function countdown() {
 }
 function begin() {
   selectScreen('phone');
-  reset(mode);
+  reset();
   by('start').textContent = '重新試玩';
-  if (mode === 'coconut') countdown();
-  else { phase = 'joining'; end = Date.now() + 24000; broadcast(); }
+  countdown();
 }
 window.addEventListener('message', (e) => {
   const target = Object.keys(frame).find((key) => e.source === frame[key].contentWindow);
@@ -373,21 +352,16 @@ window.addEventListener('message', (e) => {
   const reply = (v) => message(target, 'reply', {request, data:v});
   if (event === 'ready') { ports.add(target); broadcast(); return; }
   if (event === 'hello') { reply({ok:true, player, me:own()}); broadcast(); return; }
-  if (event === 'tug:join' && mode === 'tug' && phase === 'joining') {
-    joined = true;
-    reply({ok:true, me:own()});
-    countdown();
-  } else if (event === 'in') {
-    if (mode === 'coconut' && phase === 'playing') {
+  if (event === 'in') {
+    if (phase === 'playing') {
       const previousClimb = myClimb, previousNuts = Math.floor(myShakes / cfg.shakesPerCoconut);
       myClimb = Math.min(cfg.climbTaps,myClimb + (value.t || 0));
       if (previousClimb < cfg.climbTaps && myClimb === cfg.climbTaps) events.push(player.name + ' 爬上樹頂了！');
       if (myClimb === cfg.climbTaps) myShakes = Math.min(cfg.coconuts * cfg.shakesPerCoconut, myShakes + (value.s || 0));
       const fallen = Math.floor(myShakes / cfg.shakesPerCoconut);
       if (fallen > previousNuts && fallen < cfg.coconuts) events.push(player.name + ' 搖下第 ' + fallen + ' 顆椰子！');
-      if (fallen === cfg.coconuts) rankPlayer(player.name, player.dept, +((Date.now() - started) / 1000).toFixed(1));
+      if (fallen === cfg.coconuts) rankPlayer(player.name, +((Date.now() - started) / 1000).toFixed(1));
     }
-    if (mode === 'tug' && phase === 'playing' && joined) myTaps += value.g || 0;
     reply(own());
     broadcast();
   }
@@ -395,29 +369,17 @@ window.addEventListener('message', (e) => {
 setInterval(() => {
   if (phase === 'idle' || phase === 'finished' || phase === 'champion') return;
   const now = Date.now();
-  if (phase === 'joining' && now >= end) { end = now + 24000; }
   if (phase === 'countdown' && now >= end) {
     phase = 'playing';
     started = now;
-    end = mode === 'tug' ? now + 12000 : 0;
+    end = 0;
   }
-  if (mode === 'tug' && phase === 'playing') {
-    rivalTaps = Math.floor((now - started) / 195);
-    if (now >= end) {
-      const win = myTaps >= rivalTaps;
-      result = {matchNo:1,holder:departments[0],challenger:departments[1],avgH:myTaps,avgC:rivalTaps,
-        winner:departments[win ? 0 : 1],loser:departments[win ? 1 : 0]};
-      phase = 'result'; end = now + 2200;
-    }
-  } else if (phase === 'result' && now >= end) phase = 'champion';
   broadcast();
 }, 160);
-by('pickC').onclick = () => reset('coconut');
-by('pickT').onclick = () => reset('tug');
 by('start').onclick = begin;
 by('take').onchange = () => {
   cfg.winners = Number(by('take').value);
-  reset('coconut');
+  reset();
 };
 function selectScreen(view) {
   by('panels').dataset.view = view;

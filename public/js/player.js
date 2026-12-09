@@ -2,40 +2,39 @@
 const $ = (id) => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle('hidden', !visible);
 const say = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
-const views = ['vConn', 'vLogin', 'vLobby', 'vCoco', 'vTug', 'vOut'];
+const views = ['vConn', 'vLogin', 'vLobby', 'vCoco'];
 const only = (id) => views.forEach((view) => show(view, view === id));
 const socket = io({ transports: ['websocket', 'polling'] });
-const phoneKey = 'weiya_phone';
+const registrationKey = 'weiya_employee_registration';
 const tree = ArcadeArt.climb($('climbCanvas'));
-const tugArt = ArcadeArt.arena($('tugCanvas'), true);
 ArcadeArt.portrait($('loginMonkey'), '全鋒');
 
-let pub = null, me = null, mine = null, identified = false, eliminated = false;
-let ccDeadline = 0, tugDeadline = 0, deptKey, lobbyIdentity;
-let gameKey = '', doneAt = 0, renderedWinners = '', joinedError = '';
-let pending = { t: 0, s: 0, g: 0 }, flight = null;
-let climb = 0, shakes = 0, taps = 0;
+let pub = null, me = null, mine = null, identified = false;
+let ccDeadline = 0, lobbyIdentity;
+let gameKey = '', doneAt = 0, renderedWinners = '';
+let pending = { t: 0, s: 0 }, flight = null;
+let climb = 0, shakes = 0;
 
 function syncProgress() {
   const c = mine?.coconut;
   climb = (c?.climb || 0) + pending.t + (flight?.t || 0);
   shakes = (c?.shakes || 0) + pending.s + (flight?.s || 0);
-  taps = (mine?.tug?.taps || 0) + pending.g + (flight?.g || 0);
 }
 
 function clearInput() {
-  pending = { t: 0, s: 0, g: 0 };
+  pending = { t: 0, s: 0 };
   flight = null;
   syncProgress();
 }
 
 socket.on('connect', () => {
-  const phone = localStorage.getItem(phoneKey);
-  socket.emit('hello', { role: 'player', phone }, (result) => {
+  let registration = {};
+  try { registration = JSON.parse(localStorage.getItem(registrationKey)) || {}; } catch {}
+  socket.emit('hello', { role: 'player', ...registration }, (result) => {
     identified = true;
     me = result?.ok ? result.player : null;
     mine = result?.ok ? result.me : null;
-    if (!me && phone) localStorage.removeItem(phoneKey);
+    if (!me && registration.employeeId) localStorage.removeItem(registrationKey);
     clearInput();
     render();
   });
@@ -45,21 +44,18 @@ socket.on('disconnect', () => {
   clearInput();
   only('vConn');
   $('loginSubmit').disabled = false;
-  $('btnJoin').disabled = false;
 });
 socket.on('pub', (state) => {
-  const currentGame = state.mode === 'coconut' ? 'coconut' : state.mode === 'tug' ? 'tug:' + state.tug.matchNo : 'lobby';
+  const currentGame = state.mode;
   if (gameKey !== currentGame || state.mode === 'coconut' && state.coconut.phase === 'countdown' && pub?.coconut.phase !== 'countdown') {
     if (mine && state.mode === 'coconut' && state.coconut.phase === 'countdown') mine.coconut = null;
     clearInput();
     doneAt = 0;
-    joinedError = '';
     gameKey = currentGame;
   }
   pub = state;
   ccDeadline = Date.now() + state.coconut.msLeft;
-  tugDeadline = Date.now() + state.tug.msLeft;
-  fillDepts();
+  say('title', pub.title);
   render();
 });
 socket.on('me', (state) => {
@@ -69,31 +65,20 @@ socket.on('me', (state) => {
   syncProgress();
   render();
 });
-socket.on('tug:out', () => logout(true));
-socket.on('kicked', () => logout(false));
+socket.on('kicked', () => logout());
 
-function logout(out) {
-  localStorage.removeItem(phoneKey);
+function logout() {
+  localStorage.removeItem(registrationKey);
   me = mine = null;
-  eliminated = out;
   clearInput();
   socket.emit('logout');
   render();
 }
 
-function fillDepts() {
-  say('title', pub.title);
-  const key = JSON.stringify(pub.depts);
-  if (key === deptKey) return;
-  deptKey = key;
-  const current = $('fDept').value;
-  $('fDept').replaceChildren(new Option('請選擇部門', ''), ...pub.depts.map((name) => new Option(name, name)));
-  if (pub.depts.includes(current)) $('fDept').value = current;
-}
-
 $('loginForm').addEventListener('submit', (event) => {
   event.preventDefault();
-  const phone = $('fPhone').value.replace(/\D/g, '');
+  const employeeId = $('fEmployee').value.trim();
+  const name = $('fName').value;
   const button = $('loginSubmit');
   button.disabled = true;
   function submitted(error, result) {
@@ -104,20 +89,19 @@ $('loginForm').addEventListener('submit', (event) => {
       return;
     }
     show('loginErr', false);
-    localStorage.setItem(phoneKey, phone);
+    localStorage.setItem(registrationKey, JSON.stringify({ employeeId: result.player.employeeId, name: result.player.name }));
     me = result.player;
     mine = result.me;
-    eliminated = false;
     clearInput();
     render();
   }
-  socket.timeout(4500).emit('register', { phone, name: $('fName').value, dept: $('fDept').value }, submitted);
+  socket.timeout(4500).emit('register', { employeeId, name }, submitted);
 });
 
 setInterval(() => {
-  if (!socket.connected || !identified || !me || flight || !(pending.t || pending.s || pending.g)) return;
+  if (!socket.connected || !identified || !me || flight || !(pending.t || pending.s)) return;
   const batch = pending;
-  pending = { t: 0, s: 0, g: 0 };
+  pending = { t: 0, s: 0 };
   flight = batch;
   socket.timeout(3000).emit('in', batch, (_error, result) => {
     if (flight !== batch) return;
@@ -205,13 +189,6 @@ function tapSide(side) {
 }
 onActionPress('padL', () => tapSide('L'));
 onActionPress('padR', () => tapSide('R'));
-onActionPress('tugPad', () => {
-  if (!socket.connected || pub?.mode !== 'tug' || pub.tug.phase !== 'playing' || !mine?.tug.team) return;
-  pending.g++;
-  say('tMyTaps', '我的點擊 ' + ++taps);
-  tugArt.hit(mine.tug.team === pub.tug.challenger?.name ? 1 : 0);
-  feedback(8);
-});
 document.addEventListener('keydown', (event) => {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || /INPUT|SELECT|TEXTAREA/.test(event.target.tagName)) return;
   if (pub?.mode !== 'coconut' || $('cClimb').classList.contains('hidden')) return;
@@ -219,26 +196,13 @@ document.addEventListener('keydown', (event) => {
   if (side) { event.preventDefault(); tapSide(side); }
 });
 
-$('btnJoin').addEventListener('click', () => {
-  const button = $('btnJoin');
-  button.disabled = true;
-  socket.timeout(4500).emit('tug:join', {}, (error, result) => {
-    button.disabled = false;
-    if (result?.me) mine = result.me;
-    joinedError = result?.ok ? '' : error ? '連線逾時，請再試一次。' : result?.msg || '無法加入';
-    render();
-  });
-});
-
 function render() {
   if (!socket.connected || !pub || !identified) { only('vConn'); return; }
-  say('who', me ? me.name + '｜' + me.dept : '');
-  if (eliminated && !me || pub.mode === 'tug' && mine?.tug?.out) { only('vOut'); return; }
+  say('who', me ? me.name : '');
   if (!me) { only('vLogin'); return; }
   if (pub.mode === 'coconut') { only('vCoco'); renderCoco(); return; }
-  if (pub.mode === 'tug') { only('vTug'); renderTug(); return; }
   only('vLobby');
-  const identity = me.name + '|' + me.dept + '|' + me.scarf;
+  const identity = me.name + '|' + me.scarf;
   if (identity !== lobbyIdentity) {
     lobbyIdentity = identity;
     ArcadeArt.portrait($('lobbyMonkey'), identity, me.scarf);
@@ -267,10 +231,11 @@ function renderCoco() {
   const celebrating = doneAt && performance.now() - doneAt < 1250;
   const awaiting = phase === 'idle' || phase === 'countdown';
   const stage = awaiting ? '猴子搖椰子' : progress < 1 ? '第 1 關｜爬樹' : '第 2 關｜搖椰子';
-  const identity = me.name + '|' + me.dept;
+  const identity = me.name;
   const color = ArcadeArt.scarfColor(me.scarf, identity);
   tree.update({ progress, side: progress > 0 && !current?.done ? (climb % 2 ? -1 : 1) : 0,
-    total: cfg.coconuts, fallen, color, shown: true, done: !!current?.done }, { reset: awaiting });
+    total: cfg.coconuts, fallen, color, shown: true, done: !!current?.done, firstPerson: active,
+    steps: climb, shakeCount: shakes }, { reset: awaiting });
   $('cOverlay').dataset.phase = current?.done && active ? 'won' : phase;
   say('cStage', stage);
   say('cRemain', '樹上椰子 ' + (cfg.coconuts - fallen) + ' 顆');
@@ -322,81 +287,14 @@ function renderCoco() {
     const next = fallen >= cfg.coconuts ? 100 : (shakes % cfg.shakesPerCoconut) / cfg.shakesPerCoconut * 100;
     $('nutMeter').style.width = next + '%';
     $('nextNut').setAttribute('aria-valuenow', Math.round(next));
-    say('shakeTxt', fallen + ' / ' + cfg.coconuts);
+    say('shakeTxt', '已落下 ' + fallen + '／' + cfg.coconuts + ' 顆');
+    say('nutStep', fallen >= cfg.coconuts ? '全部落下' : '本顆進度 ' + (shakes % cfg.shakesPerCoconut) + '／' + cfg.shakesPerCoconut);
     say('shakeTitle', fallen >= cfg.coconuts ? '正在確認成績' : '搖下所有椰子');
-    say('shakeHelp', cfg.tapFallback ? '測試模式以點擊代替搖晃。' : motionMessage || '握穩手機，短促地來回搖。');
+    const shakesRule = '每顆椰子搖 ' + cfg.shakesPerCoconut + ' 下。';
+    say('shakeHelp', shakesRule + (cfg.tapFallback ? '試玩可用點擊。' : motionMessage || '握穩手機，短促地來回搖。'));
     show('btnPermShake', !motionOn && !cfg.tapFallback);
     show('btnFakeShake', cfg.tapFallback);
     $('btnFakeShake').disabled = fallen >= cfg.coconuts;
-  }
-}
-
-function renderTug() {
-  const T = pub.tug, my = mine?.tug || {};
-  const active = T.phase === 'playing', ready = T.phase === 'countdown';
-  const joining = T.phase === 'joining';
-  const onTeam = !!my.team;
-  const eligible = !!my.group && (my.group === T.holder?.name || my.group === T.challenger?.name);
-  const left = T.holder, right = T.challenger;
-  const mySide = onTeam ? (my.team === right?.name ? 'challenger' : 'holder') : '';
-  const seconds = secLeft(tugDeadline);
-  const full = eligible && (my.group === T.holder?.name ? T.holder?.size : T.challenger?.size) >= T.cap;
-  const victor = ['result', 'champion'].includes(T.phase) && T.lastResult
-    ? Number(T.lastResult.winner === T.lastResult.challenger) : null;
-  tugArt.update({ pos: T.pos, left: left?.size || 0, right: right?.size || 0, active, gripping: ready, victor });
-  $('tDeck').dataset.team = mySide;
-  $('tOverlay').dataset.phase = T.phase;
-  say('tMatch', T.matchNo ? '拔河｜第 ' + T.matchNo + '／' + T.totalMatches + ' 戰' : '部門拔河擂台賽');
-  show('tPlaySec', ready || active || joining);
-  say('tPlaySec', seconds + ' 秒');
-  show('tScore', active || ready);
-  show('tOverlay', !active || !onTeam);
-  show('tCountNum', ready && onTeam);
-  show('btnJoin', joining && eligible && !onTeam && !full);
-  show('joinErr', joining && eligible && !!joinedError && !onTeam && !full);
-  if (joinedError) say('joinErr', joinedError);
-  show('tugPad', active && onTeam);
-  show('tMyTaps', active && onTeam);
-  say('tPlayTeam', onTeam ? '我方｜' + my.team : my.group || '部門拔河');
-  say('tHelp', active && onTeam ? '連續點擊拉繩，比較兩隊人均點擊數。' : '賽況同步顯示在大電視上。');
-
-  if (active || ready) {
-    const scores = [[left, T.avgH], [right, T.avgC]];
-    ['tRopeL', 'tRopeR'].forEach((id, index) => {
-      const [team, score] = scores[index];
-      const box = $(id);
-      const label = (onTeam && team?.name === my.team ? '我方｜' : '') + (team?.name || '等待隊伍');
-      if (box.dataset.label !== label) {
-        box.dataset.label = label;
-        const value = document.createElement('b');
-        value.className = 'num';
-        box.replaceChildren(label, value);
-      }
-      if (box.lastElementChild.textContent !== String(score)) box.lastElementChild.textContent = score;
-    });
-    $('tMark').style.left = (50 - T.pos * 45) + '%';
-  }
-
-  if (active && onTeam) say('tMyTaps', '我的點擊 ' + taps);
-  if (ready && onTeam) {
-    say('tCountNum', Math.max(1, seconds));
-    say('tInfoTitle', '準備拉繩！');
-    say('tInfoTxt', '倒數結束後連續點擊');
-  } else if (T.phase === 'champion') {
-    say('tInfoTitle', T.champion ? T.champion + ' 奪冠！' : '擂台賽結束');
-    say('tInfoTxt', '謝謝大家參與');
-  } else if (T.phase === 'result' && T.lastResult) {
-    say('tInfoTitle', T.lastResult.winner + ' 獲勝！');
-    say('tInfoTxt', T.remaining ? '等待下一組挑戰者上場' : '最後一戰結束');
-  } else if (joining && onTeam) {
-    say('tInfoTitle', '已加入 ' + my.team);
-    say('tInfoTxt', '隊伍已加入 ' + ((mySide === 'challenger' ? right?.size : left?.size) || 0) + '／' + T.cap + ' 人');
-  } else if (joining && eligible) {
-    say('tInfoTitle', full ? '本場名額已滿' : '輪到你的部門！');
-    say('tInfoTxt', full ? '請看大電視幫隊友加油' : '每隊最多 ' + T.cap + ' 人，先按先上');
-  } else {
-    say('tInfoTitle', T.phase === 'idle' ? '部門拔河擂台賽' : active ? '比賽進行中' : '即將開賽');
-    say('tInfoTxt', T.phase === 'idle' ? '等待主持人開始' : '請看大電視幫隊伍加油');
   }
 }
 

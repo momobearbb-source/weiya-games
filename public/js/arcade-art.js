@@ -12,18 +12,12 @@
     gorillaLeft: '/img/gorilla-left.webp',
     gorillaRight: '/img/gorilla-right.webp',
     gorillaBoth: '/img/gorilla-both.webp',
-    bearWhiteReady: '/img/bear-white-ready.webp',
-    bearGrayReady: '/img/bear-gray-ready.webp',
-    bearWhitePull: '/img/bear-white-pull.webp',
-    bearGrayPull: '/img/bear-gray-pull.webp',
-    bearWhiteWorry: '/img/bear-white-worry.webp',
-    bearGrayWorry: '/img/bear-gray-worry.webp',
-    bearWhiteWin: '/img/bear-white-win.webp',
-    bearGrayWin: '/img/bear-gray-win.webp',
     cheer: '/img/hero-cheer.webp',
     crown: '/img/palm-crown.webp',
     trunk: '/img/palm-trunk.webp',
     coconut: '/img/coconut.webp',
+    grip: '/img/pov-tree-grip.webp',
+    cup: '/img/pov-coconut-grip.webp',
   }).map(([key, file]) => {
     const image = new Image();
     image.decoding = 'async';
@@ -102,11 +96,6 @@
     return dressed(art[frame]?.naturalWidth ? frame : 'cheer', color);
   }
 
-  const coats = [
-    { ready: art.bearWhiteReady, pull: art.bearWhitePull, worried: art.bearWhiteWorry, trophy: art.bearWhiteWin, tint: '#62dcc4' },
-    { ready: art.bearGrayReady, pull: art.bearGrayPull, worried: art.bearGrayWorry, trophy: art.bearGrayWin, tint: '#ff986d' },
-  ];
-
   function gradient(ctx, x0, y0, x1, y1, stops) {
     const fill = ctx.createLinearGradient(x0, y0, x1, y1);
     stops.forEach((color, i) => fill.addColorStop(i / (stops.length - 1), color));
@@ -132,6 +121,15 @@
     shading.addColorStop(0, 'rgba(22, 34, 29, ' + opacity + ')');
     shading.addColorStop(1, 'rgba(22, 34, 29, 0)');
     ellipse(ctx, 0, 0, 1, 1, shading);
+    ctx.restore();
+  }
+
+  function palmShadow(ctx, x, y, width, opacity) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(.28);
+    softShadow(ctx, width * .32, 0, width * .61, width * .048, opacity);
+    softShadow(ctx, width * .69, 0, width * .28, width * .10, opacity * .65);
     ctx.restore();
   }
 
@@ -182,10 +180,8 @@
     return schedule;
   }
 
-  const fruit = [[-.09, .00], [.045, .02], [-.018, .075], [-.15, .061], [.115, .065],
-    [-.115, .11], [.075, .125], [-.05, .16], [.013, .17], [.159, .11]];
-  const groundHorizon = .83;
-
+  const fruit = [[-.20, .015], [.18, .012], [-.015, .04], [-.13, .155], [.12, .153],
+    [-.31, .108], [.31, .107], [-.22, .238], [.22, .238], [.001, .23]];
   function sparks(ctx, x, y, size, age, tint) {
     if (age < 0 || age >= 1) return;
     ctx.save();
@@ -203,30 +199,142 @@
     ctx.restore();
   }
 
+  const viewpointFruit = [[.17, .63], [.24, .30], [-.19, .47], [-.03, .73], [.02, .28],
+    [-.27, .76], [.31, .81], [-.31, .30], [.13, .99], [-.14, .99]];
+
+  function drawClimbingTrunk(ctx, x, tip, w, h, progress, steps) {
+    const trunkTop = w * (.055 + .33 * progress);
+    const trunkBase = w * .81;
+    const height = h - tip;
+    const bark = art.trunk;
+    if (!bark.naturalWidth) return;
+    const strips = 38;
+    const textureTop = bark.naturalHeight * .37;
+    const textureHeight = bark.naturalHeight * .26;
+    const textureWidth = bark.naturalWidth * .18;
+    const widthAt = (depth) => trunkTop + (trunkBase - trunkTop) * depth ** 1.54;
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= strips; i++) {
+      const depth = i / strips;
+      ctx.lineTo(x - widthAt(depth) / 2, tip + depth * height);
+    }
+    for (let i = strips; i >= 0; i--) {
+      const depth = i / strips;
+      ctx.lineTo(x + widthAt(depth) / 2, tip + depth * height);
+    }
+    ctx.closePath();
+    ctx.clip();
+    for (let i = 0; i < strips; i++) {
+      const depth = i / strips;
+      const width = widthAt((i + 1) / strips);
+      const v = depth ** .66 * 2.75 - steps * .20;
+      const sourceY = textureTop + (v - Math.floor(v)) * textureHeight;
+      ctx.drawImage(bark, bark.naturalWidth * .405, sourceY, textureWidth, bark.naturalHeight * .043,
+        x - width / 2, tip + depth * height, width, height / strips + 1);
+    }
+    ctx.restore();
+  }
+
+  function drawFirstPerson(ctx, w, h, now, scene) {
+    const { progress, steps, side, tremor, total, fallen, falling, lastCrown } = scene;
+    const arrive = progress ** 2.45;
+    const x = w * (.505 + side * .017 * (1 - arrive));
+    const tip = h * (.155 + arrive * .096);
+    const crownWidth = Math.min(w * (.70 + .94 * arrive), h * 1.20);
+    const fruitWidth = w * (.087 + arrive * (total > 6 ? .11 : .16));
+    const separation = w * (.52 + arrive * .44);
+    const hang = h * (.095 + arrive * .20);
+    const settle = 1 - arrive;
+    drawClimbingTrunk(ctx, x, tip, w, h, arrive, steps);
+    paint(ctx, art.crown, x, tip + crownWidth * .06, crownWidth,
+      { ay: .77, height: crownWidth * .76, angle: settle * .025 });
+    const position = (index) => {
+      const [horizontal, vertical] = viewpointFruit[index];
+      return { x: x + horizontal * separation, y: tip + vertical * hang };
+    };
+
+    const cluster = viewpointFruit.slice(fallen, total).map((_, i) => {
+      const index = fallen + i;
+      const p = position(index);
+      if (i === 0) {
+        p.x += tremor * w * .055 * arrive;
+        p.y += Math.abs(tremor) * h * .015 * arrive;
+      }
+      return { ...p, index };
+    });
+    if (arrive > .18) {
+      for (const nut of cluster) {
+        ctx.beginPath();
+        ctx.moveTo(x, tip - h * .018);
+        ctx.quadraticCurveTo(nut.x, tip - h * .01, nut.x, nut.y - fruitWidth * .35);
+        ctx.lineWidth = w * (.008 + arrive * .006);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#8c723d';
+        ctx.stroke();
+      }
+    }
+    for (const nut of [...cluster].sort((a, b) => a.y - b.y)) {
+      paint(ctx, art.coconut, nut.x, nut.y, fruitWidth,
+        { angle: (nut.index % 3 - 1) * .28 + (nut.index === fallen ? tremor * arrive * .20 : 0) });
+    }
+
+    const handWidth = Math.min(w * .55, h * .51);
+    const leftY = h * (.65 + .095 * side * settle);
+    const rightY = h * (.65 - .095 * side);
+    const target = cluster[0];
+    paint(ctx, art.grip, x - w * .195, leftY, handWidth, { ax: .77, ay: .18, angle: side * .06 * settle });
+    if (target) {
+      const releasing = falling.length > 0 && now - falling.at(-1).time < 170;
+      const reach = arrive ** 2 * (releasing ? .65 : 1);
+      const handX = x + w * .195 + (target.x + fruitWidth * .25 - (x + w * .195)) * reach;
+      const handY = rightY + (target.y - rightY + fruitWidth * .06) * reach;
+      paint(ctx, arrive > .78 ? art.cup : art.grip, handX, handY, handWidth * (1 + reach * .06),
+        { ax: arrive > .78 ? .24 : .77, ay: .20, flip: arrive > .78 ? 1 : -1, angle: tremor * reach * .12 });
+    }
+    if (!reduced) sparks(ctx, x, tip + hang * .6, w * .24, (now - lastCrown) / 520, '#fff2a9');
+    return falling.filter((item) => {
+      const age = (now - item.time) / 650;
+      if (age >= 1) return false;
+      const p = position(item.index);
+      paint(ctx, art.coconut, p.x + w * (.20 - item.index % 3 * .13) * age,
+        p.y + h * .93 * age ** 2, fruitWidth, { angle: age * 5 });
+      return true;
+    });
+  }
+
   function climb(canvas, compact = false) {
-    let state = { progress: 0, total: 5, fallen: 0, side: 0, color: colors[0], shown: !compact };
+    let state = { progress: 0, total: 5, fallen: 0, side: 0, color: colors[0], shown: !compact, depth: 0, course: 0 };
     let progress = 0, side = 0, lastShake = -Infinity, lastCrown = -Infinity, victoryAt = null, falling = [];
+    let steps = 0;
     let first = true;
 
     const request = createCanvas(canvas, (ctx, w, h, now, dt) => {
       const tween = reduced ? 1 : 1 - Math.exp(-dt * 21);
       progress += (state.progress - progress) * tween;
       side += (state.side - side) * tween;
+      steps += ((state.steps || 0) - steps) * tween;
       const sinceShake = now - lastShake;
       const tremor = reduced || sinceShake >= 270 ? 0 : (1 - sinceShake / 270) * Math.sin(sinceShake / 23);
-      const artHeight = Math.max(h, w / 1.5);
-      const ground = compact ? h * .93 : artHeight * groundHorizon - (artHeight - h) * .63;
-      const foot = compact ? ground : Math.min(h * .94, ground + h * .055);
-      const tip = h * (compact ? .19 : .325);
-      const trunkX = w * (compact ? .5 : .52);
-      const treeWidth = Math.min(w * (compact ? .95 : .93), (tip - h * .055) / .54);
-      const trunkWidth = Math.min(w * (compact ? .19 : .175), h * .16);
-      const character = Math.min(w * (compact ? .72 : .435), h * (compact ? .24 : .35));
-      const fruitSize = Math.max(4, treeWidth * (state.total > 6 ? .063 : .078));
+      if (state.firstPerson && !state.done) {
+        falling = drawFirstPerson(ctx, w, h, now, { ...state, progress, side, steps, tremor, falling, lastCrown });
+        return falling.length > 0 || (!reduced && (sinceShake < 270 || now - lastCrown < 520)) ||
+          Math.abs(state.progress - progress) > .001 || Math.abs(state.side - side) > .01 || Math.abs(state.steps - steps) > .01;
+      }
+      const depth = state.depth;
+      const perspective = compact ? 1 - depth * .12 : 1 + progress * .07;
+      const foot = h * (compact ? .966 - depth * .095 - state.course * .092 : .872 + progress * .094);
+      const tip = h * (compact ? .125 + depth * .12 : .24 - progress * .028);
+      const trunkX = w * (compact ? .5 : .51 + progress * .018);
+      const treeWidth = Math.min(w * (compact ? 1 : 1.08), h * (compact ? .35 : .50)) * perspective;
+      const trunkWidth = Math.min(w * (compact ? .26 : .29), h * .19) * perspective;
+      const character = Math.min(w * (compact ? .55 : .263), h * (compact ? .18 : .22)) * perspective;
+      const fruitSize = Math.max(4, treeWidth * (state.total > 6 ? .095 : .142));
       const crownX = trunkX + tremor * treeWidth * .028;
       const crownTop = tip + treeWidth * .015;
 
-      softShadow(ctx, trunkX, foot, treeWidth * .40, Math.max(4, treeWidth * .061), .62);
+      palmShadow(ctx, trunkX, foot, treeWidth, compact ? .62 : .77);
+      softShadow(ctx, trunkX, foot, treeWidth * .34, Math.max(4, treeWidth * .058), .79);
       paint(ctx, art.trunk, trunkX, foot + treeWidth * .02, trunkWidth,
         { ay: 1, height: foot - tip + treeWidth * .048 });
       paint(ctx, art.crown, crownX, crownTop, treeWidth, { ay: .78, height: treeWidth * .71, angle: tremor * .055 });
@@ -258,7 +366,7 @@
         const topGrip = Math.min(groundGrip - h * .11, tip + character * .11);
         const gripY = groundGrip + (topGrip - groundGrip) * progress;
         const flip = state.side > 0 ? -1 : state.side < 0 ? 1 : side > 0 ? -1 : 1;
-        const gripX = trunkX + side * trunkWidth * .24 + tremor * character * .029;
+        const gripX = trunkX + side * trunkWidth * .31 + tremor * character * .029;
         if (state.done) {
           if (victoryAt === null) victoryAt = now;
           const elapsed = now - victoryAt;
@@ -269,6 +377,7 @@
           paint(ctx, gorilla(elapsed, state.color), x, floor, scale, { ay: .98 });
           if (!reduced) sparks(ctx, x, floor - scale * .42, scale * .65, elapsed / 480, '#fff0ac');
         } else {
+          softShadow(ctx, trunkX, gripY + character * .21, trunkWidth * .43, character * .38, .47);
           paint(ctx, dressed('climb', state.color), gripX, gripY, character, { ax: .845, ay: .23, flip, angle: tremor * .05 });
         }
       }
@@ -289,6 +398,14 @@
         }
         return true;
       });
+      if (!compact) {
+        ctx.save();
+        ctx.filter = 'brightness(.59) saturate(.89) blur(2px)';
+        ctx.globalAlpha = .88;
+        paint(ctx, art.crown, -w * .065, h * .979, w * .43, { angle: -.36, ay: .42 });
+        paint(ctx, art.crown, w * 1.08, h * .961, w * .46, { angle: .36, ay: .44 });
+        ctx.restore();
+      }
       if (!compact && !reduced) sparks(ctx, trunkX, tip + character * .35, character * .50, (now - lastCrown) / 440, '#effcae');
 
       return falling.length > 0 || (!reduced && (sinceShake < 270 || now - lastCrown < 440 || (victoryAt !== null && now - victoryAt < celebrationMs))) ||
@@ -304,6 +421,7 @@
           falling = [];
           progress = next.progress;
           side = next.side;
+          steps = next.steps || 0;
           lastShake = lastCrown = -Infinity;
           victoryAt = null;
         } else if (!reduced) {
@@ -317,172 +435,6 @@
         if (changed) request();
       },
       hit() { lastShake = performance.now(); request(); }
-    };
-  }
-
-  function cord(ctx, left, right, y, slack, thickness) {
-    const curve = (offset) => {
-      ctx.beginPath();
-      ctx.moveTo(left, y + offset);
-      ctx.quadraticCurveTo((right + left) / 2, y + offset + slack, right, y + offset);
-    };
-    ctx.lineCap = 'round';
-    ctx.lineWidth = thickness + 2;
-    ctx.strokeStyle = '#1f1915';
-    curve(1.5);
-    ctx.stroke();
-    ctx.lineWidth = thickness;
-    ctx.strokeStyle = gradient(ctx, 0, y - thickness / 2, 0, y + thickness / 2, ['#fff1bf', '#d3a671', '#8c5a36', '#523321']);
-    curve(0);
-    ctx.stroke();
-    ctx.save();
-    ctx.setLineDash([thickness * .24, thickness * .52]);
-    ctx.strokeStyle = '#603a256b';
-    ctx.lineWidth = thickness * .52;
-    curve(.25);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function flag(ctx, x, y, size, motion) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(motion);
-    ctx.beginPath();
-    ctx.moveTo(-size * .49, -size * .55);
-    ctx.quadraticCurveTo(0, -size * .68, size * .49, -size * .55);
-    ctx.lineTo(size * .49, size * .77);
-    ctx.lineTo(0, size * .58);
-    ctx.lineTo(-size * .49, size * .77);
-    ctx.closePath();
-    ctx.fillStyle = gradient(ctx, -size * .3, -size, size * .7, size, ['#fff3bd', '#dda75d', '#965a32']);
-    ctx.fill();
-    ctx.strokeStyle = '#ffe4a8';
-    ctx.lineWidth = Math.max(1, size * .045);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, -size * .32);
-    ctx.lineTo(size * .16, -size * .025);
-    ctx.lineTo(0, size * .27);
-    ctx.lineTo(-size * .16, -size * .025);
-    ctx.closePath();
-    ctx.fillStyle = '#fff0b7';
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function sweat(ctx, x, y, size, dir, now, pressure) {
-    const radius = Math.max(2, size * .021);
-    for (let i = 0; i < 3; i++) {
-      const age = reduced ? .28 + i * .14 : ((now + i * 146) % 600) / 600;
-      const xx = x - dir * size * (.075 + age * .16 + i * .02);
-      const yy = y - size * .04 + age * age * size * .28 - i * radius;
-      ctx.save();
-      ctx.translate(xx, yy);
-      ctx.rotate(dir * -.54);
-      ctx.globalAlpha = (1 - age) * (.77 + pressure * .23);
-      ctx.beginPath();
-      ctx.moveTo(0, -radius * 1.7);
-      ctx.quadraticCurveTo(radius * 1.7, .8 * radius, 0, radius);
-      ctx.quadraticCurveTo(-radius * 1.7, .8 * radius, 0, -radius * 1.7);
-      ctx.fillStyle = gradient(ctx, -radius, 0, radius, 0, ['#f1ffff', '#82daf2', '#3e96c1']);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  function arena(canvas, compact = false) {
-    let state = { pos: 0, left: 0, right: 0, active: false, victor: null };
-    let displayedPos = 0, hitAt = -Infinity, hitSide = 0;
-    const request = createCanvas(canvas, (ctx, w, h, now, dt) => {
-      const pos = clamp(state.pos, -1, 1);
-      displayedPos += (pos - displayedPos) * (reduced ? 1 : 1 - Math.exp(-dt * 10));
-      const timeAfterHit = now - hitAt;
-      const impulse = reduced ? 0 : Math.max(0, 1 - timeAfterHit / 170);
-      const wave = state.active && !reduced ? Math.sin(now / 136) : 0;
-      const camera = compact ? .60 : .58;
-      const artHeight = Math.max(h, w / 1.5);
-      const floor = artHeight * .587 - (artHeight - h) * camera + h * .146;
-      const size = Math.min(w * (compact ? .34 : .22), h * (compact ? .47 : .48));
-      const shift = displayedPos * .125;
-      const center = w * (.5 - shift);
-      const frontGap = w * (compact ? .193 : .155);
-      const ropeY = floor - size * .49;
-      const slack = size * (state.active ? .017 + wave * .007 + impulse * .011 : .027);
-      const stripe = w * .22;
-      if (state.victor === 0 || state.victor === 1) {
-        const scale = Math.min(w * .65, h * .56);
-        const coat = coats[state.victor];
-        softShadow(ctx, w * .5, floor + size * .11, scale * .46, scale * .09, .73);
-        paint(ctx, coat.trophy, w * .5, floor + size * .11, scale, { ay: .98 });
-        return false;
-      }
-
-      for (let i = -1; i <= 1; i++) {
-        const x = w * .5 + i * stripe;
-        ctx.beginPath();
-        ctx.moveTo(x, floor - size * .42);
-        ctx.lineTo(x, Math.min(h * .94, floor + size * .29));
-        ctx.strokeStyle = i ? '#ffedb842' : '#fff0c98f';
-        ctx.lineWidth = i ? 1 : 2;
-        ctx.stroke();
-        ellipse(ctx, x, floor + size * .25, 3, 2, i ? '#edd095' : '#fff0bc');
-      }
-
-      const groups = [
-        { count: state.left, dir: 1, coat: coats[0], pressure: -displayedPos, first: center - frontGap },
-        { count: state.right, dir: -1, coat: coats[1], pressure: displayedPos, first: center + frontGap }
-      ];
-      const players = [];
-      for (const [index, group] of groups.entries()) {
-        const n = Math.min(group.count, compact ? 2 : 3);
-        const step = Math.min(w * .095, size * .56);
-        for (let i = n - 1; i >= 0; i--) {
-          const tone = i > 0 ? size * (1 - .075 * i) : size;
-          const activity = (index === hitSide ? impulse : 0) + wave * .33;
-          const x = clamp(group.first - group.dir * (i * step + activity * size * .044), tone * .32, w - tone * .32);
-          const y = floor - i * size * .075;
-          players.push({ x, y, size: tone, dir: group.dir, coat: group.coat, pressure: group.pressure, i, activity });
-          softShadow(ctx, x, y - tone * .015, tone * .48, tone * .082, .78);
-          if (i === 0) {
-            ctx.globalAlpha = state.active ? .72 : .40;
-            ellipse(ctx, x, y + tone * .019, tone * .34, tone * .056, '#111f20b6', group.coat.tint, Math.max(1.2, tone * .014));
-            ctx.globalAlpha = 1;
-            if (state.active) sparks(ctx, x - group.dir * tone * .26, y, tone * .37, timeAfterHit / 225, '#f8cf8e');
-          }
-        }
-      }
-
-      if (players.length) {
-        const ropeL = Math.min(center - frontGap * .23, ...players.map((p) => p.x));
-        const ropeR = Math.max(center + frontGap * .23, ...players.map((p) => p.x));
-        cord(ctx, ropeL, ropeR, ropeY, slack, Math.max(4, size * .056));
-        for (const actor of players) {
-          const { x, y, dir, i, activity, pressure, coat } = actor;
-          const pulling = state.active || state.gripping;
-          const worried = state.active && pressure > .14;
-          const asset = pulling ? (worried && coat.worried.naturalWidth ? coat.worried : coat.pull) : coat.ready;
-          const grip = pulling && i === 0;
-          const anchorY = grip ? ropeY : y;
-          const ay = grip ? .51 : .98;
-          const width = actor.size * (pulling ? 1 : .70);
-          const h = width * asset.naturalHeight / asset.naturalWidth;
-          const angle = reduced ? 0 : -dir * activity * .040;
-          paint(ctx, asset, x, anchorY, width, { ax: .52, ay, flip: dir, angle });
-          if (worried) sweat(ctx, x - dir * actor.size * .18, anchorY + h * (.29 - ay), actor.size, dir, now, pressure);
-        }
-        flag(ctx, center, ropeY + slack * .46, Math.max(15, Math.min(w * .049, size * .34)), wave * .05 + impulse * .10);
-      }
-
-      return state.active && !reduced || impulse > 0 || Math.abs(pos - displayedPos) > .003;
-    });
-    return {
-      update(next) {
-        const changed = Object.keys(next).some((key) => next[key] !== state[key]);
-        state = next;
-        if (changed) request();
-      },
-      hit(side) { hitSide = side; hitAt = performance.now(); request(); }
     };
   }
 
@@ -501,14 +453,5 @@
     });
   }
 
-  function trophy(canvas, team) {
-    createCanvas(canvas, (ctx, w, h) => {
-      const size = Math.min(w, h);
-      softShadow(ctx, w * .5, h * .94, size * .40, size * .067, .69);
-      paint(ctx, coats[team].trophy, w * .5, h * .93, size * .88, { ay: .98 });
-      return false;
-    });
-  }
-
-  window.ArcadeArt = { climb, arena, portrait, trophy, scarfColor };
+  window.ArcadeArt = { climb, portrait, scarfColor };
 })();

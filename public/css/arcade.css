@@ -12,6 +12,7 @@
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --font: "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif;
   --numbers: "Arial Black", Arial, var(--font);
+  --island-scene: url('/img/island-depth.webp');
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -34,7 +35,7 @@ strong, b { font-weight: 900; }
 .badge.gold { color: var(--amber); border-color: #ffdd7859; }
 .num { font-family: var(--numbers); font-weight: 900; font-variant-numeric: tabular-nums; }
 .hud-box { background: #0b2428ef; border: 1px solid #84aa9d68; border-radius: 14px; }
-.jungle { background-color: #255d59; background-image: linear-gradient(180deg,#0d242131,transparent 60%,#071d19a6), url('/img/jungle.webp'); background-size: cover; background-position: center 63%; }
+.jungle { background-color: #255d59; background-image: linear-gradient(180deg,#0d242131,transparent 60%,#071d19a6), var(--island-scene); background-size: cover; background-position: center 63%; }
 .arena-art { background: #143431 url('/img/arena.webp') center 60% / cover; }
 .chip { background: #183638; border: 1px solid #6589817d; border-radius: 8px; padding: 4px 9px; }
 .primary { border: 0; border-radius: 13px; color: #132419; font-weight: 900; background: linear-gradient(180deg,#ebffa5,#c2e967);
@@ -75,7 +76,7 @@ strong, b { font-weight: 900; }
 .phone .footer-credit { margin: 8px 0 0; }
 .login { display: flex; flex-direction: column; gap: 13px; align-self: center; padding-block: 4px; }
 .login-hero { min-height: 164px; border-radius: 19px; display: flex; align-items: flex-end; gap: 8px; overflow: hidden; padding: 17px 13px 17px 16px;
-  border: 1px solid #89bf9672; background-image: linear-gradient(90deg,#072327e8,#06313366 68%,#08332924), url('/img/jungle.webp'); }
+  border: 1px solid #89bf9672; background-image: linear-gradient(90deg,#072327e8,#06313366 68%,#08332924), var(--island-scene); }
 .login-hero h1 { max-width: 265px; text-shadow: 0 2px 14px #031719; }
 .login-hero .portrait { flex: none; width: 84px; height: 84px; }
 .login-form { display: grid; gap: 7px; padding: 14px; }
@@ -87,6 +88,8 @@ strong, b { font-weight: 900; }
 .login-form .muted { font-size: 12px; }
 .game { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
 .mobile-stage { flex: 1; position: relative; overflow: hidden; isolation: isolate; min-height: 245px; border: 1px solid #9cbd8d91; border-radius: 16px;
+  background-image: radial-gradient(ellipse at 48% 34%,transparent 30%,#052d395b 100%), var(--island-scene);
+  background-size: auto, auto 112%; background-position: 50% 83%;
   box-shadow: 0 0 0 2px #051615, 0 14px 36px #00171480; }
 .mobile-stage > canvas { position: absolute; inset: 0; }
 .mobile-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
@@ -181,3 +184,5 @@ strong, b { font-weight: 900; }
   .pad { height: 59px; }
   .phone .center { padding-block: 10px; }
 }
+
+.coconut-step { text-align: right; color: #fff0a4; font-size: .79rem; font-weight: 800; font-variant-numeric: tabular-nums; }

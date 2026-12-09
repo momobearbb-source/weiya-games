@@ -15,52 +15,34 @@ const playPreview = require('./play-preview');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'weiya2027';
-const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'state.json');
-
-const DEFAULT_DEPTS = [
-  '業務一部', '業務二部', '車聯網', '財務部', '客服部', '新商機', '產發部',
-  '視覺設計部', '策略開發', '秘書', '管理部', '總經理室', '董事長室',
-];
+const LEGACY_DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'state.json');
+const DATA_FILE = process.env.EMPLOYEE_DATA_FILE || LEGACY_DATA_FILE + '.employees';
+const EMPLOYEE_RE = /^[A-Z0-9][A-Z0-9_-]{0,23}$/;
+const employeeCode = (value) => String(value ?? '').trim().toUpperCase();
+const ROUND_TIMEOUT_MS = 4 * 60 * 1000;
 
 function defaultSettings() {
   return {
     title: '全鋒汽車 尾牙互動競賽',
-    depts: [...DEFAULT_DEPTS],
     coconut: {
-      climbTaps: 20,        // 爬到樹頂要點幾下
+      climbTaps: 30,        // 爬到樹頂要點幾下
       shakesPerCoconut: 10, // 每顆椰子要搖幾下
       coconuts: 5,          // 每棵樹幾顆椰子
       winners: 3,           // 取前幾名
       shakeThreshold: 19,   // 搖晃靈敏度（m/s²，越小越容易）
       tapFallback: false,   // 測試模式：允許用點擊代替搖晃
     },
-    tug: {
-      teamCap: 10,       // 每隊上場人數上限
-      matchSeconds: 30,  // 每戰秒數
-      joinSeconds: 40,   // 掃碼加入時間
-      resultSeconds: 6,  // 公布結果停留秒數
-      groups: DEFAULT_DEPTS.map((d) => ({ name: d, depts: [d] })),
-    },
   };
 }
 
 function freshCoconut() {
-  return { phase: 'idle', phaseEnd: 0, startedAt: 0, prog: {}, winners: [], finished: 0, events: [] };
+  return { phase: 'idle', phaseEnd: 0, startedAt: 0, entrants: [], prog: {}, winners: [], finished: 0, events: [] };
 }
-function freshTug() {
-  return {
-    phase: 'idle', phaseEnd: 0, holder: null, challenger: null, remaining: [],
-    matchNo: 0, totalMatches: 0, teams: {}, taps: {}, eliminated: {}, outGroups: [],
-    lastResult: null, champion: null, history: [], events: [],
-  };
-}
-
 const S = {
   settings: defaultSettings(),
-  players: {}, // phone -> { phone, name, dept, joinedAt }
+  players: {}, // 員編 → 參賽資料
   mode: 'lobby',
   coconut: freshCoconut(),
-  tug: freshTug(),
 };
 
 /* ---------- 存檔 ---------- */
@@ -82,20 +64,19 @@ function restoreScarves() {
 }
 function load() {
   try {
-    const j = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    const legacy = !fs.existsSync(DATA_FILE);
+    const j = JSON.parse(fs.readFileSync(legacy ? LEGACY_DATA_FILE : DATA_FILE, 'utf8'));
     const d = defaultSettings();
-    if (j.settings) {
-      S.settings = Object.assign(d, j.settings);
-      S.settings.coconut = Object.assign(d.coconut, j.settings.coconut || {});
-      S.settings.tug = Object.assign(defaultSettings().tug, j.settings.tug || {});
-    }
-    if (j.players) {
-      S.players = j.players;
+    S.settings.title = j.settings?.title || d.title;
+    S.settings.coconut = { ...d.coconut, ...j.settings?.coconut };
+    S.settings.coconut.climbTaps = clampInt(S.settings.coconut.climbTaps, 30, 200, d.coconut.climbTaps);
+    S.settings.coconut.shakesPerCoconut = clampInt(S.settings.coconut.shakesPerCoconut, 1, 50, d.coconut.shakesPerCoconut);
+    if (!legacy) {
+      S.players = j.players || {};
       restoreScarves();
+      S.mode = j.mode === 'coconut' ? 'coconut' : 'lobby';
+      if (j.coconut) S.coconut = Object.assign(freshCoconut(), j.coconut);
     }
-    if (j.mode) S.mode = j.mode;
-    if (j.coconut) S.coconut = Object.assign(freshCoconut(), j.coconut);
-    if (j.tug) S.tug = Object.assign(freshTug(), j.tug);
     console.log(`已載入存檔：${Object.keys(S.players).length} 位參賽者`);
   } catch (e) {
     if (e.code !== 'ENOENT') console.error('讀取存檔失敗', e.message);
@@ -113,9 +94,6 @@ function save() {
     console.error('存檔失敗', e.message);
   }
 }
-load();
-setInterval(save, 2000);
-
 /* ---------- 工具 ---------- */
 const buckets = new Map();
 // 速率限制：每人每秒最多 rate 次，可短暫累積 1.5 倍
@@ -137,11 +115,13 @@ function shuffle(a) {
   return a;
 }
 const nameOf = (ph) => (S.players[ph] ? S.players[ph].name : '？');
-const deptOf = (ph) => (S.players[ph] ? S.players[ph].dept : '');
 const clampInt = (v, lo, hi, def) => {
+  if (v === null || v === undefined || v === '') return def;
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
 };
+load();
+setInterval(save, 2000);
 function msLeft(end) { return Math.max(0, end - Date.now()); }
 function pushEvent(list, text) {
   list.push(text);
@@ -151,7 +131,11 @@ function pushEvent(list, text) {
 /* ---------- 椰子樹 ---------- */
 function cProg(ph) {
   let p = S.coconut.prog[ph];
-  if (!p) { p = { climb: 0, shakes: 0, coconuts: 0, done: false, finishMs: 0, rank: 0 }; S.coconut.prog[ph] = p; }
+  if (!p) {
+    p = { climb: 0, shakes: 0, coconuts: 0, done: false, finishMs: 0, rank: 0 };
+    S.coconut.prog[ph] = p;
+    if (!S.coconut.entrants.includes(ph)) S.coconut.entrants.push(ph);
+  }
   return p;
 }
 function coconutStart() {
@@ -175,7 +159,7 @@ function coconutInput(ph, taps, shakes) {
   }
   if (shakes > 0 && p.climb >= cfg.climbTaps) {
     const before = p.coconuts;
-    p.shakes += allow(ph + ':s', shakes, 6);
+    p.shakes = Math.min(cfg.coconuts * cfg.shakesPerCoconut, p.shakes + allow(ph + ':s', shakes, 6));
     p.coconuts = Math.min(cfg.coconuts, Math.floor(p.shakes / cfg.shakesPerCoconut));
     if (p.coconuts > before && p.coconuts < cfg.coconuts) {
       pushEvent(C.events, `🥥 ${nameOf(ph)} 搖下第 ${p.coconuts} 顆椰子！`);
@@ -189,7 +173,7 @@ function coconutInput(ph, taps, shakes) {
         C.winners.push(ph);
         pushEvent(C.events, `🏆 ${nameOf(ph)} 第 ${C.winners.length} 名完成！`);
       }
-      if (C.winners.length >= cfg.winners) C.phase = 'finished';
+      if (C.entrants.every((id) => !S.players[id] || C.prog[id]?.done)) C.phase = 'finished';
     }
     dirty = true;
   }
@@ -205,7 +189,7 @@ function coconutPublic(full) {
   const arr = Object.entries(C.prog)
     .filter(([ph]) => S.players[ph])
     .map(([ph, p]) => ({
-      ph, name: nameOf(ph), dept: deptOf(ph), scarf: S.players[ph].scarf, climb: p.climb, coconuts: p.coconuts,
+      ph, name: nameOf(ph), scarf: S.players[ph].scarf, climb: p.climb, coconuts: p.coconuts,
       done: p.done, rank: p.rank, score: coconutScore(p),
     }));
   arr.sort((a, b) => {
@@ -220,9 +204,9 @@ function coconutPublic(full) {
     elapsed: C.startedAt && C.phase !== 'idle' ? Date.now() - C.startedAt : 0,
     top: arr.slice(0, 10).map(strip),
     winners: C.winners.map((ph) => ({
-      name: nameOf(ph), dept: deptOf(ph), scarf: S.players[ph]?.scarf,
+      name: nameOf(ph), scarf: S.players[ph]?.scarf,
       sec: +((C.prog[ph]?.finishMs || 0) / 1000).toFixed(1),
-      ...(full ? { phone: ph } : {}),
+      ...(full ? { employeeId: ph } : {}),
     })),
     events: C.events.slice(-6),
     playing: arr.length,
@@ -231,210 +215,39 @@ function coconutPublic(full) {
   };
 }
 
-/* ---------- 部門拔河擂台賽 ---------- */
-function groupOfDept(dept) {
-  return S.settings.tug.groups.find((g) => g.depts.includes(dept)) || null;
-}
-function groupByName(name) {
-  return S.settings.tug.groups.find((g) => g.name === name) || null;
-}
-function tugStart() {
-  const names = S.settings.tug.groups.map((g) => g.name);
-  if (names.length < 2) return { ok: false, msg: '至少要兩個部門組別' };
-  const T = freshTug();
-  shuffle(names);
-  T.holder = names.shift();
-  T.challenger = names.shift();
-  T.remaining = names;
-  T.totalMatches = S.settings.tug.groups.length - 1;
-  T.matchNo = 1;
-  T.teams = { [T.holder]: [], [T.challenger]: [] };
-  S.tug = T;
-  S.mode = 'tug';
-  tugEnterJoining();
-  return { ok: true };
-}
-function tugEnterJoining() {
-  const T = S.tug;
-  T.phase = 'joining';
-  T.phaseEnd = Date.now() + S.settings.tug.joinSeconds * 1000;
-  T.taps = {};
-  dirty = true;
-}
-function tugJoin(ph) {
-  const T = S.tug;
-  const pl = S.players[ph];
-  if (!pl) return { ok: false, code: 'login' };
-  if (S.mode !== 'tug') return { ok: false, code: 'notTug', msg: '拔河還沒開始' };
-  if (T.eliminated[ph]) return { ok: false, code: 'out', msg: '你的部門已淘汰' };
-  const g = groupOfDept(pl.dept);
-  if (!g) return { ok: false, code: 'noGroup', msg: '你的部門沒有在拔河名單中' };
-  if (T.outGroups.includes(g.name)) return { ok: false, code: 'out', msg: '你的部門已淘汰' };
-  if (g.name !== T.holder && g.name !== T.challenger) return { ok: false, code: 'wait', msg: '還沒輪到你的部門' };
-  const team = T.teams[g.name];
-  if (team.includes(ph)) return { ok: true, team: g.name };
-  if (T.phase !== 'joining') return { ok: false, code: 'closed', msg: '這一戰已經開始了' };
-  if (team.length >= S.settings.tug.teamCap) return { ok: false, code: 'full', msg: '名額已滿，幫隊友加油！' };
-  team.push(ph);
-  pushEvent(T.events, `${pl.name} 加入 ${g.name}`);
-  dirty = true;
-  return { ok: true, team: g.name };
-}
-function tugBeginCountdown() {
-  const T = S.tug;
-  T.phase = 'countdown';
-  T.phaseEnd = Date.now() + 3500;
-  T.taps = {};
-  dirty = true;
-}
-function tugBeginPlay() {
-  const T = S.tug;
-  const hs = T.teams[T.holder].length;
-  const cs = T.teams[T.challenger].length;
-  if (hs === 0 || cs === 0) {
-    // 沒人上場就判棄權；兩邊都沒人時擂主守住
-    tugFinish(cs === 0 ? T.holder : T.challenger, true);
-    return;
-  }
-  T.phase = 'playing';
-  T.phaseEnd = Date.now() + S.settings.tug.matchSeconds * 1000;
-  for (const k of [...buckets.keys()]) if (k.endsWith(':g')) buckets.delete(k);
-  dirty = true;
-}
-function tugInput(ph, n) {
-  const T = S.tug;
-  if (S.mode !== 'tug' || T.phase !== 'playing') return;
-  if (!T.teams[T.holder]?.includes(ph) && !T.teams[T.challenger]?.includes(ph)) return;
-  const k = allow(ph + ':g', n, 15);
-  if (k > 0) T.taps[ph] = (T.taps[ph] || 0) + k;
-}
-function tugStats() {
-  const T = S.tug;
-  const side = (name) => {
-    const team = T.teams[name] || [];
-    const sum = team.reduce((s, ph) => s + (T.taps[ph] || 0), 0);
-    return { size: team.length, sum, avg: team.length ? sum / team.length : 0 };
-  };
-  const h = side(T.holder);
-  const c = side(T.challenger);
-  // 繩子位置：放大差距讓畫面有張力，正數＝擂主佔上風（-1 ~ 1）
-  const mean = (h.avg + c.avg) / 2;
-  const pos = Math.tanh((h.avg - c.avg) / Math.max(3, mean * 0.12));
-  return { h, c, pos };
-}
-function tugFinish(forcedWinner, forfeit) {
-  const T = S.tug;
-  const st = tugStats();
-  const winner = forcedWinner || (st.h.avg >= st.c.avg ? T.holder : T.challenger);
-  const loser = winner === T.holder ? T.challenger : T.holder;
-  T.lastResult = {
-    matchNo: T.matchNo, holder: T.holder, challenger: T.challenger, winner, loser,
-    avgH: +st.h.avg.toFixed(1), avgC: +st.c.avg.toFixed(1), forfeit: !!forfeit,
-  };
-  T.history.push(T.lastResult);
-  T.outGroups.push(loser);
-  for (const ph of T.teams[loser] || []) {
-    T.eliminated[ph] = true;
-    emitToPhone(ph, 'tug:out', { group: loser });
-  }
-  // 沒上場但屬於淘汰組別的人也一起登出
-  const lg = groupByName(loser);
-  if (lg) {
-    for (const ph of Object.keys(S.players)) {
-      if (lg.depts.includes(S.players[ph].dept) && !T.eliminated[ph]) {
-        T.eliminated[ph] = true;
-        emitToPhone(ph, 'tug:out', { group: loser });
-      }
-    }
-  }
-  delete T.teams[loser];
-  T.holder = winner;
-  T.challenger = null;
-  T.phase = 'result';
-  T.phaseEnd = Date.now() + S.settings.tug.resultSeconds * 1000;
-  pushEvent(T.events, `${winner} 擊敗 ${loser}${forfeit ? '（對手棄權）' : ''}`);
-  dirty = true;
-}
-function tugNext() {
-  const T = S.tug;
-  if (T.remaining.length === 0) {
-    T.phase = 'champion';
-    T.champion = T.holder;
-    dirty = true;
-    return;
-  }
-  T.challenger = T.remaining.shift();
-  T.teams[T.challenger] = [];
-  T.matchNo += 1;
-  tugEnterJoining();
-}
-function tugPublic() {
-  const T = S.tug;
-  const st = T.holder && T.challenger ? tugStats() : null;
-  const team = (name) => name ? {
-    name,
-    depts: groupByName(name)?.depts || [],
-    names: (T.teams[name] || []).map(nameOf),
-    size: (T.teams[name] || []).length,
-  } : null;
-  return {
-    phase: T.phase, msLeft: msLeft(T.phaseEnd), matchNo: T.matchNo, totalMatches: T.totalMatches,
-    holder: team(T.holder), challenger: team(T.challenger),
-    cap: S.settings.tug.teamCap, matchSeconds: S.settings.tug.matchSeconds,
-    avgH: st ? +st.h.avg.toFixed(1) : 0, avgC: st ? +st.c.avg.toFixed(1) : 0, pos: st ? +st.pos.toFixed(3) : 0,
-    lastResult: T.lastResult, champion: T.champion, history: T.history,
-    remaining: T.remaining.length, outGroups: T.outGroups, events: T.events.slice(-5),
-    groups: S.settings.tug.groups.map((g) => g.name),
-  };
-}
-
 /* ---------- 對外狀態 ---------- */
 function basePublic() {
   return {
     mode: S.mode,
     title: S.settings.title,
-    depts: S.settings.depts,
     count: Object.keys(S.players).length,
-    online: phoneSockets.size,
+    online: playerSockets.size,
   };
 }
 function screenState() {
   const names = Object.values(S.players).sort((a, b) => b.joinedAt - a.joinedAt).slice(0, 60)
-    .map((p) => ({ name: p.name, dept: p.dept }));
-  return { ...basePublic(), recent: names, coconut: coconutPublic(false), tug: tugPublic() };
+    .map((p) => ({ name: p.name }));
+  return { ...basePublic(), recent: names, coconut: coconutPublic(false) };
 }
 function playerState() {
   const c = coconutPublic(false);
   return {
     ...basePublic(),
     coconut: { phase: c.phase, msLeft: c.msLeft, winners: c.winners, cfg: c.cfg },
-    tug: tugPublic(),
   };
 }
 function meState(ph) {
   const p = S.coconut.prog[ph];
-  const T = S.tug;
-  const pl = S.players[ph];
-  const g = pl ? groupOfDept(pl.dept) : null;
-  let team = null;
-  if (T.holder && T.teams[T.holder]?.includes(ph)) team = T.holder;
-  if (T.challenger && T.teams[T.challenger]?.includes(ph)) team = T.challenger;
   return {
     coconut: p ? { climb: p.climb, shakes: p.shakes, coconuts: p.coconuts, done: p.done, rank: p.rank } : null,
-    tug: {
-      group: g ? g.name : null,
-      team,
-      out: !!T.eliminated[ph] || (g ? T.outGroups.includes(g.name) : false),
-      taps: T.taps[ph] || 0,
-    },
   };
 }
 function adminState() {
   const players = Object.values(S.players).sort((a, b) => a.joinedAt - b.joinedAt)
-    .map((p) => ({ ...p, online: phoneSockets.has(p.phone), out: !!S.tug.eliminated[p.phone] }));
+    .map((p) => ({ ...p, online: playerSockets.has(p.employeeId) }));
   return {
     ...basePublic(), settings: S.settings, players,
-    coconut: coconutPublic(true), tug: tugPublic(),
+    coconut: coconutPublic(true),
   };
 }
 
@@ -456,28 +269,27 @@ app.get('/qr', async (req, res) => {
   } catch (e) { res.status(500).end(); }
 });
 
-const phoneSockets = new Map(); // phone -> Set(socket.id)
+const playerSockets = new Map(); // employeeId -> Set(socket.id)
 function bind(socket, ph) {
   unbind(socket);
-  socket.data.phone = ph;
+  socket.data.employeeId = ph;
   socket.join('players');
-  if (!phoneSockets.has(ph)) phoneSockets.set(ph, new Set());
-  phoneSockets.get(ph).add(socket.id);
+  if (!playerSockets.has(ph)) playerSockets.set(ph, new Set());
+  playerSockets.get(ph).add(socket.id);
 }
 function unbind(socket) {
-  const ph = socket.data.phone;
+  const ph = socket.data.employeeId;
   if (!ph) return;
-  const set = phoneSockets.get(ph);
-  if (set) { set.delete(socket.id); if (!set.size) phoneSockets.delete(ph); }
+  const set = playerSockets.get(ph);
+  if (set) { set.delete(socket.id); if (!set.size) playerSockets.delete(ph); }
   socket.leave('players');
-  socket.data.phone = null;
+  socket.data.employeeId = null;
 }
-function emitToPhone(ph, ev, data) {
-  const set = phoneSockets.get(ph);
+function emitToPlayer(ph, ev, data) {
+  const set = playerSockets.get(ph);
   if (set) for (const id of set) io.to(id).emit(ev, data);
 }
 
-const PHONE_RE = /^09\d{8}$/;
 io.on('connection', (socket) => {
   socket.emit('pub', playerState());
 
@@ -492,52 +304,36 @@ io.on('connection', (socket) => {
       socket.emit('admin', adminState());
       return cb({ ok: true });
     }
-    const ph = String(msg.phone || '');
-    if (S.players[ph]) { bind(socket, ph); return cb({ ok: true, player: S.players[ph], me: meState(ph) }); }
+    const ph = employeeCode(msg.employeeId);
+    if (EMPLOYEE_RE.test(ph) && Object.hasOwn(S.players, ph) && S.players[ph].name === msg.name) { bind(socket, ph); return cb({ ok: true, player: S.players[ph], me: meState(ph) }); }
     return cb({ ok: false });
   });
 
   socket.on('register', (msg, cb) => {
     if (typeof cb !== 'function') return;
     msg = msg || {};
-    const phone = String(msg.phone || '').replace(/[^\d]/g, '');
-    const name = String(msg.name || '').trim().replace(/\s+/g, ' ').slice(0, 12);
-    const dept = String(msg.dept || '');
-    if (!PHONE_RE.test(phone)) return cb({ ok: false, msg: '請輸入正確的手機號碼（09 開頭共 10 碼）' });
-    if (!name) return cb({ ok: false, msg: '請輸入名字' });
-    if (!S.settings.depts.includes(dept)) return cb({ ok: false, msg: '請選擇部門' });
-    const ex = S.players[phone];
-    if (ex) {
-      ex.name = name;
-      // 拔河進行中不能換部門，避免淘汰後換部門再上場
-      if (S.mode !== 'tug' || S.tug.phase === 'idle') ex.dept = dept;
-    } else {
-      S.players[phone] = { phone, name, dept, joinedAt: Date.now(), scarf: nextScarf++ };
-    }
+    const id = employeeCode(msg.employeeId);
+    const name = String(msg.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 12);
+    if (!EMPLOYEE_RE.test(id)) return cb({ ok: false, msg: '請輸入 1 至 24 碼員編，可使用英數、連字號及底線' });
+    if (!name) return cb({ ok: false, msg: '請輸入暱稱' });
+    const existing = S.players[id];
+    if (existing && existing.name !== name) return cb({ ok: false, msg: '此員編已登錄，請使用原暱稱或聯絡主持人' });
+    if (!existing) S.players[id] = { employeeId: id, name, joinedAt: Date.now(), scarf: nextScarf++ };
     dirty = true;
-    bind(socket, phone);
-    cb({ ok: true, player: S.players[phone], me: meState(phone) });
+    bind(socket, id);
+    cb({ ok: true, player: S.players[id], me: meState(id) });
   });
 
   socket.on('logout', () => unbind(socket));
 
-  // 手機回報：t=爬樹點擊 s=搖晃 g=拔河點擊（每 150ms 批次送一次）
+  // 手機回報：t=爬樹點擊 s=搖晃（每 150ms 批次送一次）
   socket.on('in', (msg, cb) => {
-    const ph = socket.data.phone;
+    const ph = socket.data.employeeId;
     if (!ph || !msg) return;
     const t = clampInt(msg.t, 0, 40, 0);
     const s = clampInt(msg.s, 0, 40, 0);
-    const g = clampInt(msg.g, 0, 60, 0);
     if (t || s) coconutInput(ph, t, s);
-    if (g) tugInput(ph, g);
     if (typeof cb === 'function') cb(meState(ph));
-  });
-
-  socket.on('tug:join', (_m, cb) => {
-    const ph = socket.data.phone;
-    if (typeof cb !== 'function') return;
-    if (!ph) return cb({ ok: false, code: 'login' });
-    cb({ ...tugJoin(ph), me: meState(ph) });
   });
 
   socket.on('admin:cmd', (msg, cb) => {
@@ -556,39 +352,26 @@ io.on('connection', (socket) => {
 });
 
 function adminCmd(m) {
-  const T = S.tug;
   switch (m.cmd) {
     case 'mode':
-      if (!['lobby', 'coconut', 'tug'].includes(m.mode)) return { ok: false };
+      if (!['lobby', 'coconut'].includes(m.mode)) return { ok: false };
       S.mode = m.mode; dirty = true; return;
-    case 'coconut:start': coconutStart(); return;
+    case 'coconut:start':
+      if (['countdown', 'playing'].includes(S.coconut.phase)) return { ok: false, msg: '請先結束本輪' };
+      coconutStart(); return;
     case 'coconut:end':
       if (S.coconut.phase !== 'idle') { S.coconut.phase = 'finished'; dirty = true; }
       return;
     case 'coconut:reset': S.coconut = freshCoconut(); dirty = true; return;
-    case 'tug:start': return tugStart();
-    case 'tug:go':
-      if (T.phase === 'joining') tugBeginCountdown();
-      return;
-    case 'tug:next':
-      if (T.phase === 'result') tugNext();
-      return;
-    case 'tug:skip': // 挑戰者棄權
-      if (T.phase === 'joining' || T.phase === 'countdown') tugFinish(T.holder, true);
-      return;
-    case 'tug:end':
-      if (T.phase === 'playing') tugFinish();
-      return;
-    case 'tug:reset': S.tug = freshTug(); dirty = true; return;
     case 'settings': return saveSettings(m.settings || {});
     case 'player:delete':
-      delete S.players[m.phone];
-      delete S.coconut.prog[m.phone];
-      emitToPhone(m.phone, 'kicked', {});
+      delete S.players[m.employeeId];
+      delete S.coconut.prog[m.employeeId];
+      emitToPlayer(m.employeeId, 'kicked', {});
       dirty = true; return;
     case 'clearAll':
-      for (const ph of Object.keys(S.players)) emitToPhone(ph, 'kicked', {});
-      S.players = {}; nextScarf = 0; S.coconut = freshCoconut(); S.tug = freshTug(); S.mode = 'lobby';
+      for (const ph of Object.keys(S.players)) emitToPlayer(ph, 'kicked', {});
+      S.players = {}; nextScarf = 0; S.coconut = freshCoconut(); S.mode = 'lobby';
       dirty = true; return;
     default:
       return { ok: false, msg: '未知指令' };
@@ -597,43 +380,18 @@ function adminCmd(m) {
 
 function saveSettings(n) {
   const s = S.settings;
-  if (typeof n.title === 'string' && n.title.trim()) s.title = n.title.trim().slice(0, 40);
-  if (Array.isArray(n.depts)) {
-    const d = [...new Set(n.depts.map((x) => String(x).trim()).filter(Boolean))].slice(0, 60);
-    if (d.length) s.depts = d;
+  if (n.coconut && ['countdown', 'playing'].includes(S.coconut.phase)) {
+    return { ok: false, msg: '請在開賽前或本輪結束後調整遊戲規則' };
   }
+  if (typeof n.title === 'string' && n.title.trim()) s.title = n.title.trim().slice(0, 40);
   if (n.coconut) {
     const c = n.coconut;
-    s.coconut.climbTaps = clampInt(c.climbTaps, 4, 200, s.coconut.climbTaps);
-    s.coconut.shakesPerCoconut = clampInt(c.shakesPerCoconut, 1, 100, s.coconut.shakesPerCoconut);
+    s.coconut.climbTaps = clampInt(c.climbTaps, 30, 200, s.coconut.climbTaps);
+    s.coconut.shakesPerCoconut = clampInt(c.shakesPerCoconut, 1, 50, s.coconut.shakesPerCoconut);
     s.coconut.coconuts = clampInt(c.coconuts, 1, 10, s.coconut.coconuts);
     s.coconut.winners = clampInt(c.winners, 1, 10, s.coconut.winners);
     s.coconut.shakeThreshold = clampInt(c.shakeThreshold, 11, 40, s.coconut.shakeThreshold);
-    s.coconut.tapFallback = !!c.tapFallback;
-  }
-  if (n.tug) {
-    const t = n.tug;
-    s.tug.teamCap = clampInt(t.teamCap, 1, 100, s.tug.teamCap);
-    s.tug.matchSeconds = clampInt(t.matchSeconds, 5, 120, s.tug.matchSeconds);
-    s.tug.joinSeconds = clampInt(t.joinSeconds, 5, 180, s.tug.joinSeconds);
-    s.tug.resultSeconds = clampInt(t.resultSeconds, 2, 60, s.tug.resultSeconds);
-    if (Array.isArray(t.groups)) {
-      if (S.tug.phase !== 'idle' && S.tug.phase !== 'champion') {
-        dirty = true;
-        return { ok: false, msg: '拔河進行中不能修改部門組別（其他設定已儲存）' };
-      }
-      const seen = new Set();
-      const groups = [];
-      for (const g of t.groups) {
-        const name = String(g.name || '').trim().slice(0, 20);
-        const depts = (g.depts || []).map((x) => String(x).trim()).filter((x) => x && !seen.has(x));
-        if (!name || !depts.length) continue;
-        depts.forEach((x) => seen.add(x));
-        groups.push({ name, depts });
-      }
-      if (groups.length >= 2) s.tug.groups = groups;
-      else { dirty = true; return { ok: false, msg: '部門組別至少要兩組（其他設定已儲存）' }; }
-    }
+    if (typeof c.tapFallback === 'boolean') s.coconut.tapFallback = c.tapFallback;
   }
   dirty = true;
   return { ok: true };
@@ -644,14 +402,15 @@ let tickNo = 0;
 setInterval(() => {
   const now = Date.now();
   const C = S.coconut;
-  if (C.phase === 'countdown' && now >= C.phaseEnd) { C.phase = 'playing'; C.startedAt = now; dirty = true; }
-
-  const T = S.tug;
-  if (S.mode === 'tug' || T.phase !== 'idle') {
-    if (T.phase === 'joining' && now >= T.phaseEnd) tugBeginCountdown();
-    else if (T.phase === 'countdown' && now >= T.phaseEnd) tugBeginPlay();
-    else if (T.phase === 'playing' && now >= T.phaseEnd) tugFinish();
-    else if (T.phase === 'result' && now >= T.phaseEnd) tugNext();
+  if (C.phase === 'countdown' && now >= C.phaseEnd) {
+    C.phase = 'playing';
+    C.startedAt = now;
+    C.entrants = [...playerSockets.keys()];
+    dirty = true;
+  }
+  if (C.phase === 'playing' && now - C.startedAt >= ROUND_TIMEOUT_MS) {
+    C.phase = 'finished';
+    dirty = true;
   }
 
   tickNo += 1;
@@ -660,7 +419,7 @@ setInterval(() => {
     io.to('players').emit('pub', playerState());
   }
   if (tickNo % 5 === 0) {
-    for (const ph of phoneSockets.keys()) emitToPhone(ph, 'me', meState(ph));
+    for (const ph of playerSockets.keys()) emitToPlayer(ph, 'me', meState(ph));
   }
   if (tickNo % 10 === 0) io.to('admin').emit('admin', adminState());
 }, 100);

@@ -23,15 +23,12 @@
         <canvas class="portrait" id="loginMonkey" aria-hidden="true"></canvas>
       </div>
       <form class="hud-box login-form" id="loginForm">
-        <label for="fPhone">手機號碼</label>
-        <input id="fPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09 開頭共 10 碼" autocomplete="tel" required>
-        <label for="fName">參賽名稱</label>
-        <input id="fName" maxlength="12" placeholder="例如：王小明" autocomplete="name" required>
-        <label for="fDept">部門</label>
-        <select id="fDept" required><option value="">請選擇部門</option></select>
+        <label for="fEmployee">員編</label>
+        <input id="fEmployee" maxlength="24" autocomplete="username" autocapitalize="characters" required>
+        <label for="fName">暱稱</label>
+        <input id="fName" maxlength="12" autocomplete="nickname" required>
         <p class="error hidden" id="loginErr" role="alert"></p>
         <button type="submit" class="primary" id="loginSubmit">登錄參賽</button>
-        <p class="muted">手機號碼僅供本次尾牙對獎聯絡使用，活動結束後刪除。</p>
       </form>
       <p class="footer-credit">製作｜Amy</p>
     </section>
@@ -44,11 +41,7 @@
         <p class="deck-help" id="shakeTest" role="status">賽前可以先試搖一下手機。</p>
       </div>
     </section>
-    <section class="phone-view center hud-box neutral-panel hidden" id="vOut">
-      <h1>你的部門已淘汰</h1>
-      <p>已自動登出。請看大電視幫其他隊伍加油！</p>
-    </section>
-    <section class="phone-view game hidden" id="vCoco" aria-label="猴子搖椰子">
+      <section class="phone-view game hidden" id="vCoco" aria-label="猴子搖椰子">
       <div class="mobile-stage jungle">
         <canvas id="climbCanvas" aria-hidden="true"></canvas>
         <div class="game-hud"><span class="badge" id="cStage">猴子搖椰子</span><span class="badge gold" id="cRemain"></span></div>
@@ -82,32 +75,10 @@
       <div class="control-deck hidden" id="cShake">
         <div class="deck-title"><h2 id="shakeTitle">搖手機，搖下椰子！</h2><b class="num" id="shakeTxt"></b></div>
         <div class="meter" id="nextNut" role="progressbar" aria-label="下一顆椰子的進度"><i id="nutMeter"></i></div>
+        <div class="coconut-step" id="nutStep"></div>
         <p class="deck-help" id="shakeHelp">握穩手機，短促地來回搖</p>
         <button type="button" class="primary hidden" id="btnPermShake">開啟搖晃感應</button>
         <button type="button" class="primary hidden" id="btnFakeShake">點擊搖椰子（測試模式）</button>
-      </div>
-    </section>
-    <section class="phone-view game hidden" id="vTug" aria-label="部門拔河擂台賽">
-      <div class="mobile-stage mobile-tug-stage arena-art">
-        <canvas id="tugCanvas" aria-hidden="true"></canvas>
-        <div class="game-hud"><span class="badge" id="tMatch">部門拔河</span><span class="badge gold num" id="tPlaySec"></span></div>
-        <div class="hud-box mobile-score hidden" id="tScore">
-          <span class="score-team" id="tRopeL"></span><span class="versus" aria-label="對戰">對</span><span class="score-team" id="tRopeR"></span>
-          <div class="rope-meter" aria-hidden="true"><i id="tMark"></i></div>
-        </div>
-        <div class="game-overlay hidden" id="tOverlay">
-          <div class="stage-caption">
-          <div class="mobile-count hidden" id="tCountNum"></div>
-          <h1 id="tInfoTitle"></h1><p class="muted" id="tInfoTxt"></p>
-          </div>
-        </div>
-      </div>
-      <div class="control-deck" id="tDeck">
-        <div class="deck-title"><h2 id="tPlayTeam">部門拔河</h2><b class="num hidden" id="tMyTaps"></b></div>
-        <button type="button" class="primary hidden" id="btnJoin">加入拔河</button>
-        <p class="error hidden" id="joinErr" role="alert"></p>
-        <button type="button" class="primary pull hidden" id="tugPad">用力拉！</button>
-        <p class="deck-help" id="tHelp">賽況同步顯示在大電視上。</p>
       </div>
     </section>
   </main>

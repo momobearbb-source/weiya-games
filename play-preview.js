@@ -27,7 +27,7 @@ function makePreview() {
   const pages = { phone: embed('index.html'), screen: embed('screen.html') };
   const img = path.join(publicDir, 'img');
   const art = Object.fromEntries(readdirSync(img)
-    .filter((file) => file.endsWith('.webp'))
+    .filter((file) => /^(hero-|gorilla-|palm-|pov-|island-depth\.webp$|coconut\.webp$)/.test(file))
     .map((file) => [file, 'data:image/webp;base64,' + readFileSync(path.join(img, file)).toString('base64')]));
   const html = Buffer.from(read('preview.html')
     .replace('__CHILD_SOURCE__', () => json(pages))

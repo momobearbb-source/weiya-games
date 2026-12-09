@@ -2,15 +2,14 @@
 const $ = (id) => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle('hidden', !visible);
 const say = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
-const scenes = ['sConn', 'sLobby', 'sCoco', 'sTug'];
+const scenes = ['sConn', 'sLobby', 'sCoco'];
 const only = (id) => scenes.forEach((scene) => show(scene, scene === id));
 const socket = io({ transports: ['websocket', 'polling'] });
-const sceneArt = ArcadeArt.arena($('arenaCanvas'));
 const joinUrl = location.origin + '/';
 document.querySelectorAll('.qrimg').forEach((img) => { img.src = '/qr?t=' + encodeURIComponent(joinUrl); });
 document.querySelectorAll('.qrurl').forEach((label) => { label.textContent = joinUrl; });
 
-let st = null, deadlineC = 0, deadlineT = 0, overlayKey = '';
+let st = null, deadlineC = 0, overlayKey = '';
 const listKeys = new Map();
 const seconds = (until) => Math.max(0, Math.ceil((until - Date.now()) / 1000));
 const rankLabel = (i) => '第' + '一二三四五六七八九十'[i] + '名';
@@ -31,7 +30,6 @@ socket.on('disconnect', () => {
 socket.on('screen', (state) => {
   st = state;
   deadlineC = Date.now() + state.coconut.msLeft;
-  deadlineT = Date.now() + state.tug.msLeft;
   render();
 });
 
@@ -49,15 +47,11 @@ function render() {
     only('sCoco');
     say('screenStatus', '個人賽｜即時賽況');
     renderCoco();
-  } else if (st.mode === 'tug') {
-    only('sTug');
-    say('screenStatus', '團體賽｜即時賽況');
-    renderTug();
   } else {
     only('sLobby');
     say('screenStatus', '大廳｜等待主持人開始');
     markup('chips', JSON.stringify(st.recent), () => st.recent
-      .map((p) => `<span class="chip">${esc(p.name)}<small>${esc(p.dept)}</small></span>`).join(''));
+      .map((p) => `<span class="chip">${esc(p.name)}</span>`).join(''));
     hideOverlays();
   }
 }
@@ -84,6 +78,7 @@ const laneViews = Array.from({ length: 10 }, () => {
   return { node, art: ArcadeArt.climb(node.querySelector('canvas'), true), identity: '',
     seed: node.querySelector('.seed'), name: node.querySelector('.lane-name'), progress: node.querySelector('.lane-progress') };
 });
+const laneDepth = [0, .68, .25, .88, .16, .80, .12, .94, .32, .60];
 
 function renderLanes(C) {
   const { cfg, top } = C;
@@ -91,7 +86,7 @@ function renderLanes(C) {
   const rows = Array.from({ length: 10 }, (_, i) => {
     const p = top[i];
     if (!p) return { identity: 'empty:' + i, p };
-    const name = p.name + '|' + p.dept;
+    const name = p.name;
     const occurrence = (seen.get(name) || 0) + 1;
     seen.set(name, occurrence);
     const identity = Number.isInteger(p.scarf) ? 'scarf:' + p.scarf : name + '|' + occurrence;
@@ -111,7 +106,8 @@ function renderLanes(C) {
     const progress = Math.min(1, climb / cfg.climbTaps);
     const color = ArcadeArt.scarfColor(p?.scarf, name);
     view.art.update({ progress, side: climb && !p?.done ? (climb % 2 ? -1 : 1) : 0, total: cfg.coconuts,
-      fallen: p?.coconuts || 0, color, shown: !!p, done: !!p?.done }, { reset });
+      fallen: p?.coconuts || 0, color, shown: !!p, done: !!p?.done, depth: laneDepth[index],
+      course: index / (laneViews.length - 1) }, { reset });
     view.node.classList.toggle('waiting', !p);
     view.node.classList.toggle('rank-first', index === 0 && !!p);
     view.seed.textContent = String(index + 1).padStart(2, '0');
@@ -142,7 +138,7 @@ function renderCoco() {
   if (phase !== 'finished') { hideOverlays(); return; }
 
   const winners = C.winners.slice(0, C.cfg.winners);
-  resultOverlay('c:' + JSON.stringify(winners), false, () => {
+  resultOverlay('c:' + JSON.stringify(winners), () => {
     if (!winners.length) {
       return '<div class="result-hint">猴子搖椰子</div><h2 class="result-title">比賽結束</h2><p class="result-hint">本場尚無完成者</p>';
     }
@@ -151,7 +147,7 @@ function renderCoco() {
     const podium = order.filter((i) => i < count).map((i) => {
       const w = winners[i];
       return `<div class="podium-entry" data-rank="${i + 1}"><canvas class="podium-avatar" aria-hidden="true"></canvas>
-        <strong class="podium-name">${esc(w.name)}</strong><span class="podium-info">${esc(w.dept)}｜${w.sec} 秒</span>
+        <strong class="podium-name">${esc(w.name)}</strong><span class="podium-info">${w.sec} 秒</span>
         <div class="podium-block">${rankLabel(i)}</div></div>`;
     }).join('');
     const extra = winners.slice(5).map((w, i) => `<span>${rankLabel(i + 5)}　${esc(w.name)}</span>`).join('');
@@ -161,7 +157,7 @@ function renderCoco() {
   }, () => {
     $('oWin').querySelectorAll('[data-rank] canvas').forEach((canvas) => {
       const w = winners[Number(canvas.parentElement.dataset.rank) - 1];
-      ArcadeArt.portrait(canvas, w.name + '|' + w.dept, w.scarf, 'gorilla');
+      ArcadeArt.portrait(canvas, w.name, w.scarf, 'gorilla');
     });
   });
 }
@@ -171,78 +167,16 @@ function confetti() {
   return Array.from({ length: 27 }, (_, i) => `<i class="confetti" style="left:${i * 3.81}%;background:${colors[i % 4]};--fall-time:${3.8 + i % 4 * .46}s;--fall-delay:${i % 9 / 7}s" aria-hidden="true"></i>`).join('');
 }
 
-function resultOverlay(key, isTug, html, after) {
+function resultOverlay(key, html, after) {
   show('oCount', false);
   show('oWin', true);
   if (overlayKey === key) return;
   overlayKey = key;
-  $('oWin').classList.toggle('tug-result', isTug);
   $('oWin').innerHTML = html();
   if (after) after();
-}
-
-function fillTeam(prefix, team, cap) {
-  if (!team) return;
-  say(prefix + 'Name', team.name);
-  say(prefix + 'Depts', team.depts.length > 1 || team.depts[0] !== team.name ? team.depts.join('、') : '');
-  say(prefix + 'Size', team.size + '／' + cap + ' 人');
-  markup(prefix + 'Members', JSON.stringify(team.names), () => team.names.map((n) => `<span class="chip">${esc(n)}</span>`).join(''));
-}
-
-function renderTug() {
-  const T = st.tug;
-  const phase = T.phase;
-  const names = [T.holder?.name, T.challenger?.name];
-  const joining = phase === 'joining';
-  const idle = phase === 'idle';
-  say('tugMatch', T.matchNo ? '第 ' + T.matchNo + '／' + T.totalMatches + ' 戰' : '團體賽');
-  markup('groups', JSON.stringify([T.groups, T.outGroups, names]), () => T.groups.map((name) =>
-    `<span class="chip ${T.outGroups.includes(name) ? 'out' : names.includes(name) ? 'now' : ''}">${esc(name)}</span>`).join(''));
-  show('tugJoin', joining);
-  show('tugArena', !joining);
-  show('tIdle', idle);
-  show('aBoard', !idle);
-  show('aHistory', !!T.history.length);
-  if (joining) {
-    hideOverlays();
-    fillTeam('jh', T.holder, T.cap);
-    fillTeam('jc', T.challenger, T.cap);
-    say('jCall', T.matchNo === 1 ? '兩隊請用手機加入' : '請挑戰隊伍加入');
-    say('jSec', seconds(deadlineT));
-    return;
-  }
-  sceneArt.update({ pos: T.pos, left: T.holder?.size || 0, right: T.challenger?.size || 0, active: phase === 'playing', gripping: phase === 'countdown' });
-  say('aH', T.holder?.name || '');
-  say('aC', T.challenger?.name || '');
-  say('aAvgH', T.avgH);
-  say('aAvgC', T.avgC);
-  say('aTime', seconds(deadlineT));
-  say('aTimeLabel', phase === 'playing' ? '剩餘秒數' : '開賽倒數');
-  say('aHistory', T.history.map((r) => '第 ' + r.matchNo + ' 戰　' + r.winner + ' 勝').join('　｜　'));
-
-  const trophy = '<canvas class="trophy-avatar" aria-hidden="true"></canvas>';
-  const paintTrophy = () => ArcadeArt.trophy($('oWin').querySelector('.trophy-avatar'), T.lastResult && T.lastResult.winner === T.lastResult.challenger ? 1 : 0);
-  if (phase === 'countdown') {
-    countOverlay((names[0] || '') + '　對　' + (names[1] || ''), seconds(deadlineT));
-  } else if (phase === 'result' && T.lastResult) {
-    const r = T.lastResult;
-    resultOverlay('t:' + JSON.stringify(r), true, () => `<div class="result-hint">第 ${r.matchNo} 戰結果</div>
-      <h2 class="result-title">${esc(r.winner)} 獲勝</h2>${trophy}
-      <p class="result-hint">${r.forfeit ? esc(r.loser) + ' 棄權' : '人均點擊｜' + esc(r.holder) + ' ' + r.avgH + ' 下　／　' + esc(r.challenger) + ' ' + r.avgC + ' 下'}</p>
-      <p>${T.remaining ? '下一隊即將挑戰' : '最後一戰結束'}</p>`, paintTrophy);
-  } else if (phase === 'champion') {
-    resultOverlay('champion:' + T.champion, true, () => `<div class="result-hint">部門拔河擂台賽｜總冠軍</div>
-      <h2 class="result-title">${esc(T.champion || '擂台賽結束')}</h2>${trophy}${confetti()}`, paintTrophy);
-  } else {
-    hideOverlays();
-  }
 }
 
 setInterval(() => {
   if (!st) return;
   if (st.coconut.phase === 'countdown' && st.mode === 'coconut') countOverlay('猴子搖椰子｜準備開始', seconds(deadlineC));
-  if (st.mode !== 'tug') return;
-  if (st.tug.phase === 'joining') say('jSec', seconds(deadlineT));
-  if (st.tug.phase === 'playing') say('aTime', seconds(deadlineT));
-  if (st.tug.phase === 'countdown') countOverlay((st.tug.holder?.name || '') + '　對　' + (st.tug.challenger?.name || ''), seconds(deadlineT));
 }, 150);

@@ -58,7 +58,6 @@
       <div class="row">
         <button class="btn mode" data-mode="lobby">🏠 大廳（登錄 QR Code）</button>
         <button class="btn mode" data-mode="coconut">🐒 猴子搖椰子</button>
-        <button class="btn mode" data-mode="tug">🪢 部門拔河</button>
       </div>
       <p class="msg" id="msg"></p>
     </div>
@@ -71,12 +70,12 @@
           <button class="btn ghost" data-cmd="coconut:end">⏹ 強制結束</button>
           <button class="btn ghost" data-cmd="coconut:reset">↺ 重置</button>
         </div>
-        <p class="muted" style="margin:8px 0">參賽 <b id="cPlaying">0</b> 人。前三名產生後自動結束。</p>
-        <table><thead><tr><th>名次</th><th>名字</th><th>部門</th><th>手機</th><th>秒數</th></tr></thead><tbody id="cWinners"></tbody></table>
+        <p class="muted" style="margin:8px 0">參賽 <b id="cPlaying">0</b> 人。達到設定名額後自動結束。</p>
+        <table><thead><tr><th>名次</th><th>暱稱</th><th>員編</th><th>秒數</th></tr></thead><tbody id="cWinners"></tbody></table>
         <h2 style="margin-top:16px">設定</h2>
         <div class="row">
-          <label>爬樹點擊數<input type="number" id="ccClimb"></label>
-          <label>每顆椰子搖幾下<input type="number" id="ccSpc"></label>
+          <label>點幾下爬到樹頂<input type="number" min="30" max="200" step="1" required id="ccClimb"></label>
+          <label>每顆椰子搖幾下才掉<input type="number" min="1" max="50" step="1" required id="ccSpc"></label>
           <label>椰子數<input type="number" id="ccNuts"></label>
           <label>取前幾名<input type="number" id="ccWin"></label>
           <label>搖晃門檻<input type="number" id="ccTh"></label>
@@ -86,51 +85,21 @@
         <button class="btn" id="saveCoco" style="margin-top:8px">儲存椰子樹設定</button>
       </div>
 
-      <div class="card">
-        <h2>🪢 部門拔河擂台賽 <span class="pill" id="tPhase"></span></h2>
-        <p style="margin:0 0 8px" id="tNow"></p>
-        <div class="row">
-          <button class="btn" data-cmd="tug:start" id="btnTugStart">▶ 開始擂台賽（隨機抽兩組）</button>
-          <button class="btn" data-cmd="tug:go">⏩ 立即開賽</button>
-          <button class="btn ghost" data-cmd="tug:next">➡ 下一戰</button>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <button class="btn ghost" data-cmd="tug:skip">挑戰者棄權</button>
-          <button class="btn ghost" data-cmd="tug:end">提前結束本戰</button>
-          <button class="btn ghost" data-cmd="tug:reset">↺ 重置拔河</button>
-        </div>
-        <div class="muted" style="margin-top:8px" id="tHistory"></div>
-        <h2 style="margin-top:16px">設定</h2>
-        <div class="row">
-          <label>每隊上場上限<input type="number" id="tgCap"></label>
-          <label>每戰秒數<input type="number" id="tgSec"></label>
-          <label>掃碼加入秒數<input type="number" id="tgJoin"></label>
-          <label>結果停留秒數<input type="number" id="tgRes"></label>
-        </div>
-        <label style="margin-top:10px">部門組別（一行一組，格式：組名=部門,部門；只寫部門名稱代表自己一組）
-          <textarea id="tgGroups"></textarea></label>
-        <div class="row" style="margin-top:8px">
-          <button class="btn ghost" id="oneEach">每個部門各一組</button>
-          <button class="btn" id="saveTug">儲存拔河設定</button>
-        </div>
-        <p class="muted" id="tgHint"></p>
-      </div>
     </div>
 
     <div class="grid2">
       <div class="card">
         <h2>基本設定</h2>
         <label>活動標題<input id="sTitle"></label>
-        <label style="margin-top:10px">部門清單（登錄時的下拉選單，一行一個）<textarea id="sDepts" style="min-height:220px"></textarea></label>
         <button class="btn" id="saveBase" style="margin-top:8px">儲存基本設定</button>
       </div>
       <div class="card">
         <h2>參賽名單 <span class="pill" id="pCount"></span></h2>
         <div class="row" style="margin-bottom:8px">
-          <input id="pSearch" placeholder="搜尋名字／部門／手機" style="flex:1">
+          <input id="pSearch" placeholder="搜尋暱稱／員編" style="flex:1">
           <button class="btn ghost" id="exportCsv">⬇ 匯出 CSV</button>
         </div>
-        <div class="scroll"><table><thead><tr><th></th><th>名字</th><th>部門</th><th>手機</th><th></th></tr></thead><tbody id="pTable"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th></th><th>暱稱</th><th>員編</th><th></th></tr></thead><tbody id="pTable"></tbody></table></div>
         <div style="margin-top:14px;border-top:1px solid rgba(255,211,107,.3);padding-top:12px">
           <button class="btn red" id="clearAll">🗑 清除所有參賽資料（活動結束後使用）</button>
         </div>
@@ -145,9 +114,8 @@ const $ = (id) => document.getElementById(id);
 const socket = io({ transports: ['websocket', 'polling'] });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let A = null, formsLoaded = false;
-const MODE = { lobby: '大廳', coconut: '猴子搖椰子', tug: '部門拔河' };
+const MODE = { lobby: '大廳', coconut: '猴子搖椰子' };
 const CPH = { idle: '待命', countdown: '倒數中', playing: '比賽中', finished: '已結束' };
-const TPH = { idle: '待命', joining: '掃碼加入中', countdown: '倒數中', playing: '比賽中', result: '公布結果', champion: '冠軍產生' };
 
 function login(key) {
   socket.emit('hello', { role: 'admin', key }, (res) => {
@@ -172,7 +140,6 @@ function cmd(c, extra) {
 document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
   const c = b.dataset.cmd;
   if (c.endsWith(':reset') && !confirm('確定要重置嗎？目前的比賽進度會清除。')) return;
-  if (c === 'tug:start' && A.tug.phase !== 'idle' && A.tug.phase !== 'champion' && !confirm('拔河正在進行，確定要重新開始？')) return;
   cmd(c);
 }));
 document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => cmd('mode', { mode: b.dataset.mode })));
@@ -181,73 +148,51 @@ function render() {
   $('sCount').textContent = A.count; $('sOnline').textContent = A.online; $('sMode').textContent = MODE[A.mode];
   document.querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === A.mode));
   const C = A.coconut;
+  $('saveCoco').disabled = C.phase === 'countdown' || C.phase === 'playing';
   $('cPhase').textContent = CPH[C.phase]; $('cPhase').className = 'pill' + (C.phase === 'playing' ? ' live' : '');
   $('cPlaying').textContent = C.playing;
-  $('cWinners').innerHTML = C.winners.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name)}</td><td>${esc(w.dept)}</td><td>${esc(w.phone)}</td><td>${w.sec}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="muted">尚無</td></tr>';
-  const T = A.tug;
-  $('tPhase').textContent = TPH[T.phase]; $('tPhase').className = 'pill' + (T.phase === 'playing' ? ' live' : '');
-  let now = '';
-  if (T.phase === 'champion') now = `🏆 冠軍：${T.champion}`;
-  else if (T.holder) now = `第 ${T.matchNo}/${T.totalMatches} 戰：👑 ${T.holder.name}（${T.holder.size}人）` + (T.challenger ? ` vs ⚔️ ${T.challenger.name}（${T.challenger.size}人）` : '') + `｜剩 ${T.remaining} 組待挑戰`;
-  if (T.phase === 'playing') now += `｜平均 ${T.avgH} : ${T.avgC}`;
-  $('tNow').textContent = now || '尚未開始';
-  $('tHistory').textContent = T.history.map((h) => `第${h.matchNo}戰 ${h.winner} 勝 ${h.loser}（${h.forfeit ? '棄權' : h.avgH + ':' + h.avgC}）`).join('　');
-  const est = Math.round((A.settings.tug.groups.length - 1) * (A.settings.tug.joinSeconds + 3.5 + A.settings.tug.matchSeconds + A.settings.tug.resultSeconds) / 60 * 10) / 10;
-  $('tgHint').textContent = `目前 ${A.settings.tug.groups.length} 組，共 ${A.settings.tug.groups.length - 1} 戰，預估約 ${est} 分鐘`;
+  $('cWinners').innerHTML = C.winners.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name)}</td><td>${esc(w.employeeId)}</td><td>${w.sec}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">尚無</td></tr>';
   renderPlayers();
 }
 
 function renderPlayers() {
   const q = $('pSearch').value.trim();
-  const list = A.players.filter((p) => !q || (p.name + p.dept + p.phone).includes(q));
+  const list = A.players.filter((p) => !q || (p.name + p.employeeId).includes(q));
   $('pCount').textContent = `${A.players.length} 人`;
-  $('pTable').innerHTML = list.map((p) => `<tr><td><span class="dot ${p.online ? 'on' : ''}"></span></td><td>${esc(p.name)}${p.out ? ' <span class="muted">(淘汰)</span>' : ''}</td><td>${esc(p.dept)}</td><td>${esc(p.phone)}</td>
-    <td><button class="btn ghost" style="padding:4px 8px;font-size:13px" data-del="${esc(p.phone)}">刪除</button></td></tr>`).join('');
+  $('pTable').innerHTML = list.map((p) => `<tr><td><span class="dot ${p.online ? 'on' : ''}"></span></td><td>${esc(p.name)}</td><td>${esc(p.employeeId)}</td>
+    <td><button class="btn ghost" style="padding:4px 8px;font-size:13px" data-del="${esc(p.employeeId)}">刪除</button></td></tr>`).join('');
 }
 $('pSearch').addEventListener('input', () => A && renderPlayers());
 $('pTable').addEventListener('click', (e) => {
   const ph = e.target.dataset && e.target.dataset.del;
-  if (ph && confirm('確定刪除這位參賽者？')) cmd('player:delete', { phone: ph });
+  if (ph && confirm('確定刪除這位參賽者？')) cmd('player:delete', { employeeId: ph });
 });
 
 function loadForms() {
   const s = A.settings;
   $('ccClimb').value = s.coconut.climbTaps; $('ccSpc').value = s.coconut.shakesPerCoconut; $('ccNuts').value = s.coconut.coconuts;
   $('ccWin').value = s.coconut.winners; $('ccTh').value = s.coconut.shakeThreshold; $('ccFake').checked = s.coconut.tapFallback;
-  $('tgCap').value = s.tug.teamCap; $('tgSec').value = s.tug.matchSeconds; $('tgJoin').value = s.tug.joinSeconds; $('tgRes').value = s.tug.resultSeconds;
-  $('tgGroups').value = s.tug.groups.map((g) => g.depts.length === 1 && g.depts[0] === g.name ? g.name : `${g.name}=${g.depts.join(',')}`).join('\n');
-  $('sTitle').value = s.title; $('sDepts').value = s.depts.join('\n');
+  $('sTitle').value = s.title;
 }
-$('saveCoco').addEventListener('click', () => cmd('settings', { settings: { coconut: {
+$('saveCoco').addEventListener('click', () => {
+  if (!$('ccClimb').reportValidity() || !$('ccSpc').reportValidity()) return;
+  cmd('settings', { settings: { coconut: {
   climbTaps: $('ccClimb').value, shakesPerCoconut: $('ccSpc').value, coconuts: $('ccNuts').value,
-  winners: $('ccWin').value, shakeThreshold: $('ccTh').value, tapFallback: $('ccFake').checked } } }));
-function parseGroups() {
-  return $('tgGroups').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [name, rest] = l.includes('=') ? l.split('=') : [l, l];
-    return { name: name.trim(), depts: rest.split(/[,，、]/).map((x) => x.trim()).filter(Boolean) };
-  });
-}
-$('saveTug').addEventListener('click', () => {
-  const groups = parseGroups();
-  const unknown = groups.flatMap((g) => g.depts).filter((d) => !A.settings.depts.includes(d));
-  if (unknown.length && !confirm(`這些部門不在部門清單中：${unknown.join('、')}\n仍要儲存嗎？`)) return;
-  cmd('settings', { settings: { tug: { teamCap: $('tgCap').value, matchSeconds: $('tgSec').value, joinSeconds: $('tgJoin').value, resultSeconds: $('tgRes').value, groups } } });
+  winners: $('ccWin').value, shakeThreshold: $('ccTh').value, tapFallback: $('ccFake').checked } } });
 });
-$('oneEach').addEventListener('click', () => { $('tgGroups').value = A.settings.depts.join('\n'); });
-$('saveBase').addEventListener('click', () => cmd('settings', { settings: { title: $('sTitle').value,
-  depts: $('sDepts').value.split('\n').map((x) => x.trim()).filter(Boolean) } }));
+$('saveBase').addEventListener('click', () => cmd('settings', { settings: { title: $('sTitle').value } }));
 $('exportCsv').addEventListener('click', () => {
-  const rows = [['名字', '部門', '手機', '登錄時間', '椰子樹名次', '拔河淘汰']];
-  const rank = {}; A.coconut.winners.forEach((w, i) => { rank[w.phone] = i + 1; });
-  A.players.forEach((p) => rows.push([p.name, p.dept, "'" + p.phone, new Date(p.joinedAt).toLocaleString('zh-TW'), rank[p.phone] || '', p.out ? '是' : '']));
+  const rows = [['暱稱', '員編', '登錄時間', '椰子樹名次']];
+  const rank = {}; A.coconut.winners.forEach((w, i) => { rank[w.employeeId] = i + 1; });
+  A.players.forEach((p) => rows.push([/^[=+@-]/.test(p.name) ? "'" + p.name : p.name, "'" + p.employeeId, new Date(p.joinedAt).toLocaleString('zh-TW'), rank[p.employeeId] || '']));
   const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = '尾牙參賽名單.csv'; a.click();
 });
 $('clearAll').addEventListener('click', () => {
-  if (prompt('會刪除所有參賽者（含手機號碼）與比賽紀錄，無法復原。\n請輸入「清除」確認：') === '清除') cmd('clearAll');
+  if (prompt('會刪除所有參賽者（含員編）與比賽紀錄，無法復原。\n請輸入「清除」確認：') === '清除') cmd('clearAll');
 });
 </script>
 </body>
