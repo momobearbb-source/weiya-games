@@ -12,7 +12,8 @@ ArcadeArt.portrait($('loginMonkey'), '全鋒');
 
 let pub = null, me = null, mine = null, identified = false;
 let ccDeadline = 0, lobbyIdentity;
-let gameKey = '', doneAt = 0;
+let gameKey = '', doneAt = 0, lastDropUntil = 0;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let pending = { t: 0, s: 0 }, flight = null;
 let climb = 0, shakes = 0;
 
@@ -25,6 +26,7 @@ function syncProgress() {
 function clearInput() {
   pending = { t: 0, s: 0 };
   flight = null;
+  lastDropUntil = 0;
   syncProgress();
 }
 
@@ -127,6 +129,7 @@ function doShake() {
   if (shakes >= cfg.coconuts * cfg.shakesPerCoconut) return;
   pending.s++;
   shakes++;
+  if (!reduceMotion.matches && shakes >= cfg.coconuts * cfg.shakesPerCoconut) lastDropUntil = performance.now() + 660;
   feedback(15);
   tree.hit();
   render();
@@ -177,7 +180,8 @@ function render() {
 function renderCoco() {
   const { phase, cfg, winners } = pub.coconut;
   const current = mine?.coconut;
-  const finished = phase === 'finished';
+  const dropping = performance.now() < lastDropUntil && shakes >= cfg.coconuts * cfg.shakesPerCoconut;
+  const finished = phase === 'finished' && !dropping;
   show('phoneGameStage', !finished);
   if (finished) {
     // Use the shared standings even when the last personal input receipt is still in transit.
@@ -192,22 +196,25 @@ function renderCoco() {
   }
   phoneEnding.update(false);
   $('cTrophy').hidden = true;
-  const active = phase === 'playing';
-  $('phoneGameStage').classList.toggle('pov-stage', active && !current?.done);
+  const active = phase === 'playing' || dropping;
+  const done = !!current?.done && !dropping;
+  $('phoneGameStage').classList.toggle('pov-stage', active && !done);
   const progress = active ? Math.min(1, climb / cfg.climbTaps) : 0;
   const fallen = active ? Math.min(cfg.coconuts, Math.floor(shakes / cfg.shakesPerCoconut)) : 0;
-  if (current?.done && active) {
+  if (done && active) {
     if (!doneAt) doneAt = performance.now();
   } else doneAt = 0;
   const celebrating = doneAt && performance.now() - doneAt < 1250;
   const awaiting = phase === 'idle' || phase === 'countdown';
-  const stage = awaiting ? '猴子搖椰子' : progress < 1 ? '第 1 關｜爬樹' : '第 2 關｜搖椰子';
+  let stage = '第 2 關｜搖椰子';
+  if (awaiting) stage = '猴子搖椰子';
+  else if (progress < 1) stage = progress >= .78 ? '接近樹冠' : '第 1 關｜爬樹';
   const identity = me.name;
   const color = ArcadeArt.scarfColor(me.scarf, identity);
-  tree.update({ progress, side: progress > 0 && !current?.done ? (climb % 2 ? -1 : 1) : 0,
-    total: cfg.coconuts, fallen, color, shown: true, done: !!current?.done, firstPerson: active,
+  tree.update({ progress, side: progress > 0 && !done ? (climb % 2 ? -1 : 1) : 0,
+    total: cfg.coconuts, fallen, color, shown: true, done, firstPerson: active,
     atCrown: active && progress === 1 }, { reset: awaiting });
-  $('cOverlay').dataset.phase = current?.done && active ? 'won' : phase;
+  $('cOverlay').dataset.phase = done && active ? 'won' : phase;
   say('cStage', stage);
   say('cRemain', '樹上椰子 ' + (cfg.coconuts - fallen) + ' 顆');
   show('cStage', phase !== 'idle');
@@ -215,17 +222,17 @@ function renderCoco() {
   $('heightFill').style.height = progress * 100 + '%';
   show('cReady', awaiting);
   show('cClimb', phase === 'playing' && progress < 1);
-  show('cShake', phase === 'playing' && progress === 1 && !current?.done);
-  show('cOverlay', !celebrating && (awaiting || !!current?.done));
+  show('cShake', active && progress === 1 && !done);
+  show('cOverlay', !celebrating && (awaiting || done));
   show('cCountNum', phase === 'countdown');
-  show('cMedal', !!current?.done && active && !celebrating);
+  show('cMedal', done && active && !celebrating);
 
   if (awaiting) {
     say('cWinTotal', '取前 ' + cfg.winners + ' 名');
     say('cOverlayTitle', phase === 'idle' ? '猴子搖椰子' : '準備開爬');
     say('cOverlayMsg', phase === 'idle' ? '等待主持人開始' : '先點左鍵，再點右鍵');
     if (phase === 'countdown') say('cCountNum', Math.max(1, secLeft(ccDeadline)));
-  } else if (current?.done) {
+  } else if (done) {
     say('cMedal', '第 ' + current.rank + ' 名');
     say('cOverlayTitle', '椰子全掉了！');
     say('cOverlayMsg', current.rank <= cfg.winners ? '恭喜得獎，請等主持人唱名。' : '挑戰完成！');
