@@ -15,6 +15,8 @@
     cheer: '/img/hero-cheer.webp',
     crown: '/img/palm-crown.webp',
     trunk: '/img/palm-trunk.webp',
+    bark: '/img/pov-palm-bark.webp',
+    upCrown: '/img/pov-palm-crown.webp',
     coconut: '/img/coconut.webp',
     grip: '/img/pov-tree-grip.webp',
     cup: '/img/pov-coconut-grip.webp',
@@ -98,7 +100,7 @@
 
   function gradient(ctx, x0, y0, x1, y1, stops) {
     const fill = ctx.createLinearGradient(x0, y0, x1, y1);
-    stops.forEach((color, i) => fill.addColorStop(i / (stops.length - 1), color));
+    stops.forEach(([offset, color]) => fill.addColorStop(offset, color));
     return fill;
   }
 
@@ -138,12 +140,22 @@
     const nativeWidth = asset.naturalWidth ?? asset.width;
     const nativeHeight = asset.naturalHeight ?? asset.height;
     if (!nativeWidth) return;
-    const { ax = .5, ay = .5, flip = 1, angle = 0, height = width * nativeHeight / nativeWidth } = options;
+    const { ax = .5, ay = .5, flip = 1, angle = 0, height = width * nativeHeight / nativeWidth, forearmTo } = options;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(flip, 1);
-    ctx.drawImage(asset, -width * ax, -height * ay, width, height);
+    const left = -width * ax;
+    const top = -height * ay;
+    if (forearmTo > y + top + height) {
+      const split = Math.round(nativeHeight * .68);
+      const handHeight = height * split / nativeHeight;
+      ctx.drawImage(asset, 0, 0, nativeWidth, split, left, top, width, handHeight);
+      ctx.drawImage(asset, 0, split, nativeWidth, nativeHeight - split,
+        left, top + handHeight, width, forearmTo - y - top - handHeight + 6);
+    } else {
+      ctx.drawImage(asset, left, top, width, height);
+    }
     ctx.restore();
   }
 
@@ -199,127 +211,157 @@
     ctx.restore();
   }
 
-  const viewpointFruit = [[.17, .63], [.24, .30], [-.19, .47], [-.03, .73], [.02, .28],
-    [-.27, .76], [.31, .81], [-.31, .30], [.13, .99], [-.14, .99]];
+  const viewpointFruit = [[.30, .78], [-.27, .58], [.13, .42], [-.08, .88], [.40, .36],
+    [-.38, .22], [.32, .05], [-.23, .18], [.02, .12], [.04, .58]];
+  const mix = (from, to, t) => from + (to - from) * t;
+  const ease = (t) => { const value = clamp(t, 0, 1); return value * value * (3 - 2 * value); };
 
-  function drawClimbingTrunk(ctx, x, tip, w, h, progress, steps) {
-    const trunkTop = w * (.055 + .33 * progress);
-    const trunkBase = w * .81;
-    const height = h - tip;
-    const bark = art.trunk;
-    if (!bark.naturalWidth) return;
-    const strips = 38;
-    const textureTop = bark.naturalHeight * .37;
-    const textureHeight = bark.naturalHeight * .26;
-    const textureWidth = bark.naturalWidth * .18;
-    const widthAt = (depth) => trunkTop + (trunkBase - trunkTop) * depth ** 1.54;
+  function drawClimbingTrunk(ctx, centerAt, widthAt, tip, w, h, progress) {
+    const material = art.bark.naturalWidth ? art.bark : art.trunk;
+    if (!material.naturalWidth) return;
+    const fullTexture = material === art.bark;
+    const textureLeft = fullTexture ? 0 : material.naturalWidth * .405;
+    const textureWidth = material.naturalWidth * (fullTexture ? 1 : .18);
+    const textureTop = fullTexture ? 0 : material.naturalHeight * .37;
+    const textureHeight = material.naturalHeight * (fullTexture ? 1 : .26);
+    const rows = 30;
+    const edge = (depth, sign) => centerAt(depth) + sign * widthAt(depth) / 2;
+    const length = h - tip;
+    // Perspective compresses the bark rings near the crown. As height increases, each ring travels down.
+    const texturePosition = (depth) => Math.log1p(4.1 * depth) * 1.21 - progress * 2.9;
     ctx.save();
     ctx.beginPath();
-    for (let i = 0; i <= strips; i++) {
-      const depth = i / strips;
-      ctx.lineTo(x - widthAt(depth) / 2, tip + depth * height);
-    }
-    for (let i = strips; i >= 0; i--) {
-      const depth = i / strips;
-      ctx.lineTo(x + widthAt(depth) / 2, tip + depth * height);
-    }
+    ctx.moveTo(edge(0, -1), tip);
+    for (let i = 1; i <= rows; i++) ctx.lineTo(edge(i / rows, -1), tip + length * i / rows);
+    for (let i = rows; i >= 0; i--) ctx.lineTo(edge(i / rows, 1), tip + length * i / rows);
     ctx.closePath();
     ctx.clip();
-    for (let i = 0; i < strips; i++) {
-      const depth = i / strips;
-      const width = widthAt((i + 1) / strips);
-      const v = depth ** .66 * 2.75 - steps * .20;
-      const sourceY = textureTop + (v - Math.floor(v)) * textureHeight;
-      ctx.drawImage(bark, bark.naturalWidth * .405, sourceY, textureWidth, bark.naturalHeight * .043,
-        x - width / 2, tip + depth * height, width, height / strips + 1);
+    for (let i = 0; i < rows; i++) {
+      const depth = i / rows;
+      const next = (i + 1) / rows;
+      const left = Math.min(edge(depth, -1), edge(next, -1));
+      const right = Math.max(edge(depth, 1), edge(next, 1));
+      const u = texturePosition(depth);
+      const span = texturePosition(next) - u;
+      const phase = u - Math.floor(u);
+      const first = Math.min(span, 1 - phase);
+      const height = length / rows;
+      const firstHeight = height * first / span;
+      const y = tip + depth * length;
+      ctx.drawImage(material, textureLeft, textureTop + phase * textureHeight,
+        textureWidth, first * textureHeight, left, y, right - left, firstHeight + .7);
+      if (first < span) {
+        ctx.drawImage(material, textureLeft, textureTop, textureWidth, (span - first) * textureHeight,
+          left, y + firstHeight, right - left, height - firstHeight + .7);
+      }
     }
+    const shade = gradient(ctx, w * .13, tip, w * .9, h, [[0, '#2b170958'], [.39, '#ffce8015'], [.69, '#3a1c0718'], [1, '#22140793']]);
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, tip, w, length);
     ctx.restore();
   }
 
   function drawFirstPerson(ctx, w, h, now, scene) {
-    const { progress, steps, side, tremor, total, fallen, falling, lastCrown } = scene;
-    const arrive = progress ** 2.45;
-    const x = w * (.505 + side * .017 * (1 - arrive));
-    const tip = h * (.155 + arrive * .096);
-    const crownWidth = Math.min(w * (.70 + .94 * arrive), h * 1.20);
-    const fruitWidth = w * (.087 + arrive * (total > 6 ? .11 : .16));
-    const separation = w * (.52 + arrive * .44);
-    const hang = h * (.095 + arrive * .20);
-    const settle = 1 - arrive;
-    drawClimbingTrunk(ctx, x, tip, w, h, arrive, steps);
-    paint(ctx, art.crown, x, tip + crownWidth * .06, crownWidth,
-      { ay: .77, height: crownWidth * .76, angle: settle * .025 });
-    const position = (index) => {
+    const { progress, side, atCrown, tremor, total, fallen, falling } = scene;
+    const arrive = ease((progress - .56) / .44);
+    const x = w * (.535 + side * .025 * (1 - arrive));
+    const tip = h * (.065 + .275 * progress);
+    const widthAt = (depth) => w * mix(.06 + arrive * .20, .71, depth ** .87);
+    const centerAt = (depth) => x + w * (.026 * depth - .044 * Math.sin(depth * Math.PI));
+    const crownWidth = Math.min(w * (.52 + .80 * progress), h * 1.34);
+    const crown = art.upCrown.naturalWidth ? art.upCrown : art.crown;
+    drawClimbingTrunk(ctx, centerAt, widthAt, tip, w, h, progress);
+    paint(ctx, crown, x, tip + h * .015, crownWidth, { ay: .64 });
+    const fruitSize = w * mix(.075, total > 6 ? .208 : .235, arrive);
+    const heldSize = w * .35;
+    const passage = w * mix(.43, .86, arrive);
+    const hang = h * mix(.108, .235, arrive);
+    const justReleased = falling.at(-1);
+    const releaseAge = justReleased ? now - justReleased.time : Infinity;
+    const hold = atCrown ? arrive * ease((releaseAge - 105) / 235) : 0;
+    const pose = (index) => {
       const [horizontal, vertical] = viewpointFruit[index];
-      return { x: x + horizontal * separation, y: tip + vertical * hang };
+      return { x: x + horizontal * passage, y: tip + vertical * hang };
     };
-
     const cluster = viewpointFruit.slice(fallen, total).map((_, i) => {
       const index = fallen + i;
-      const p = position(index);
-      if (i === 0) {
-        p.x += tremor * w * .055 * arrive;
-        p.y += Math.abs(tremor) * h * .015 * arrive;
-      }
-      return { ...p, index };
+      const neutral = pose(index);
+      const size = i === 0 ? mix(fruitSize, heldSize, hold) : fruitSize;
+      const lever = size * .77;
+      const swing = i === 0 ? tremor * hold * .23 : 0;
+      const stem = neutral.y - lever;
+      return { ...neutral, index, size, swing, stem, pivotX: neutral.x,
+        x: neutral.x - Math.sin(swing) * lever, y: stem + Math.cos(swing) * lever };
     });
-    if (arrive > .18) {
-      for (const nut of cluster) {
-        ctx.beginPath();
-        ctx.moveTo(x, tip - h * .018);
-        ctx.quadraticCurveTo(nut.x, tip - h * .01, nut.x, nut.y - fruitWidth * .35);
-        ctx.lineWidth = w * (.008 + arrive * .006);
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#8c723d';
-        ctx.stroke();
-      }
+    for (const nut of cluster) {
+      ctx.beginPath();
+      ctx.moveTo(x, tip + h * .012);
+      ctx.quadraticCurveTo(nut.pivotX, nut.stem - h * .014, nut.pivotX, nut.stem);
+      ctx.lineTo(nut.x + Math.sin(nut.swing) * nut.size * .54, nut.y - Math.cos(nut.swing) * nut.size * .54);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = w * mix(.003,.011,arrive);
+      ctx.strokeStyle = '#74613a';
+      ctx.stroke();
     }
-    for (const nut of [...cluster].sort((a, b) => a.y - b.y)) {
-      paint(ctx, art.coconut, nut.x, nut.y, fruitWidth,
-        { angle: (nut.index % 3 - 1) * .28 + (nut.index === fallen ? tremor * arrive * .20 : 0) });
+    function drawNut(nut) {
+      paint(ctx, art.coconut, nut.x, nut.y, nut.size, { angle: nut.swing + (nut.index % 3 - 1) * .12 });
     }
-
-    const handWidth = Math.min(w * .55, h * .51);
-    const leftY = h * (.65 + .095 * side * settle);
-    const rightY = h * (.65 - .095 * side);
-    const target = cluster[0];
-    paint(ctx, art.grip, x - w * .195, leftY, handWidth, { ax: .77, ay: .18, angle: side * .06 * settle });
-    if (target) {
-      const releasing = falling.length > 0 && now - falling.at(-1).time < 170;
-      const reach = arrive ** 2 * (releasing ? .65 : 1);
-      const handX = x + w * .195 + (target.x + fruitWidth * .25 - (x + w * .195)) * reach;
-      const handY = rightY + (target.y - rightY + fruitWidth * .06) * reach;
-      paint(ctx, arrive > .78 ? art.cup : art.grip, handX, handY, handWidth * (1 + reach * .06),
-        { ax: arrive > .78 ? .24 : .77, ay: .20, flip: arrive > .78 ? 1 : -1, angle: tremor * reach * .12 });
-    }
-    if (!reduced) sparks(ctx, x, tip + hang * .6, w * .24, (now - lastCrown) / 520, '#fff2a9');
-    return falling.filter((item) => {
-      const age = (now - item.time) / 650;
+    for (const nut of cluster.slice(1).sort((a, b) => a.y - b.y)) drawNut(nut);
+    const handWidth = Math.min(w * .246, h * .33);
+    const leftY = h * (.67 + .13 * side * (1 - arrive));
+    const rightY = h * (.67 - .13 * side * (1 - arrive));
+    const treeGrip = (y, sign) => {
+      const depth = clamp((y - tip) / (h - tip), 0, 1);
+      return centerAt(depth) + sign * Math.max(0, widthAt(depth) / 2 - handWidth * .19);
+    };
+    const leftX = treeGrip(leftY, -1);
+    softShadow(ctx, leftX + handWidth * .27, leftY + handWidth * .14, handWidth * .41, handWidth * .15);
+    paint(ctx, art.grip, leftX, leftY, handWidth, { ax: .78, ay: .20, forearmTo: h, angle: side * .035 * (1 - arrive) });
+    const activeFruit = cluster[0];
+    if (activeFruit) drawNut(activeFruit);
+    const released = falling.filter((item) => {
+      const age = (now - item.time) / 640;
       if (age >= 1) return false;
-      const p = position(item.index);
-      paint(ctx, art.coconut, p.x + w * (.20 - item.index % 3 * .13) * age,
-        p.y + h * .93 * age ** 2, fruitWidth, { angle: age * 5 });
+      const start = item.start || { ...pose(item.index), size: heldSize, swing: 0 };
+      paint(ctx, art.coconut, start.x + start.swing * w * .26 * age,
+        start.y + h * .94 * age ** 2, start.size, { angle: start.swing + age * 2.8 });
       return true;
     });
+
+    const rightX = treeGrip(rightY, 1);
+    if (atCrown) {
+      const start = justReleased?.start;
+      const withdraw = ease(releaseAge / 105);
+      const restX = start ? mix(start.x + start.size * .41, rightX, withdraw) : rightX;
+      const restY = start ? mix(start.y + start.size * .14, rightY, withdraw) : rightY;
+      const gripX = activeFruit ? mix(restX, activeFruit.x + activeFruit.size * .38, hold) : restX;
+      const gripY = activeFruit ? mix(restY, activeFruit.y + activeFruit.size * .13, hold) : restY;
+      paint(ctx, art.cup, gripX, gripY, handWidth, { ax: .23, ay: .27, angle: (activeFruit?.swing || 0) * .96 });
+    } else {
+      softShadow(ctx, rightX - handWidth * .22, rightY + handWidth * .14, handWidth * .41, handWidth * .15);
+      paint(ctx, art.grip, rightX, rightY, handWidth, { ax: .78, ay: .20, forearmTo: h, flip: -1, angle: side * .035 });
+    }
+    return { released, activeFruit };
   }
 
   function climb(canvas, compact = false) {
     let state = { progress: 0, total: 5, fallen: 0, side: 0, color: colors[0], shown: !compact, depth: 0, course: 0 };
     let progress = 0, side = 0, lastShake = -Infinity, lastCrown = -Infinity, victoryAt = null, falling = [];
-    let steps = 0;
+    let activeFruit;
     let first = true;
 
     const request = createCanvas(canvas, (ctx, w, h, now, dt) => {
       const tween = reduced ? 1 : 1 - Math.exp(-dt * 21);
       progress += (state.progress - progress) * tween;
       side += (state.side - side) * tween;
-      steps += ((state.steps || 0) - steps) * tween;
       const sinceShake = now - lastShake;
       const tremor = reduced || sinceShake >= 270 ? 0 : (1 - sinceShake / 270) * Math.sin(sinceShake / 23);
       if (state.firstPerson && !state.done) {
-        falling = drawFirstPerson(ctx, w, h, now, { ...state, progress, side, steps, tremor, falling, lastCrown });
-        return falling.length > 0 || (!reduced && (sinceShake < 270 || now - lastCrown < 520)) ||
-          Math.abs(state.progress - progress) > .001 || Math.abs(state.side - side) > .01 || Math.abs(state.steps - steps) > .01;
+        const scene = drawFirstPerson(ctx, w, h, now, { ...state, progress, side, tremor, falling });
+        falling = scene.released;
+        activeFruit = scene.activeFruit;
+        return falling.length > 0 || (!reduced && sinceShake < 270) ||
+          Math.abs(state.progress - progress) > .001 || Math.abs(state.side - side) > .01;
       }
       const depth = state.depth;
       const perspective = compact ? 1 - depth * .12 : 1 + progress * .07;
@@ -421,13 +463,15 @@
           falling = [];
           progress = next.progress;
           side = next.side;
-          steps = next.steps || 0;
+          activeFruit = undefined;
           lastShake = lastCrown = -Infinity;
           victoryAt = null;
         } else if (!reduced) {
-          for (let i = state.fallen; i < next.fallen; i++) falling.push({ index: i, time: now });
+          for (let i = state.fallen; i < next.fallen; i++) {
+            falling.push({ index: i, time: now, start: activeFruit?.index === i ? activeFruit : undefined });
+          }
           if (state.progress < 1 && next.progress === 1) lastCrown = now;
-          if (state.fallen < next.fallen) lastShake = now;
+          if (!next.firstPerson && state.fallen < next.fallen) lastShake = now;
         }
         if (!next.done) victoryAt = null;
         first = false;

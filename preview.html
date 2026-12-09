@@ -243,7 +243,7 @@ iframe {
     </div>
   </div>
   <div class="preview-help">
-    <p class="copy" id="hint" aria-live="polite">左右交替爬樹 30 下，每顆椰子搖 10 下。試玩可用點擊代替搖晃。</p>
+    <p class="copy" id="hint" aria-live="polite">左右交替爬上樹頂，再點按「搖椰子」。</p>
     <label class="take-control" id="rankControl">取前<select id="take" aria-label="椰子賽取前幾名"><option value="3">三名</option><option value="5">五名</option></select></label>
   </div>
   <div class="screen-toggle" role="group" aria-label="切換畫面">
@@ -270,7 +270,7 @@ by('previewLogo').src = childArt['tms-logo.webp'];
 const frame = { phone: by('phone'), screen: by('screen') };
 const player = { name: '試玩玩家', scarf: 0 };
 const bots = ['珮珊','志豪','小瑜','家維','冠宇','怡安','佳欣','小林','大雄'];
-const cfg = { climbTaps: 30, coconuts: 5, winners: 3, shakesPerCoconut: 10, shakeThreshold: 19, tapFallback: true };
+const cfg = { climbTaps: 30, coconuts: 5, winners: 3, shakesPerCoconut: 10 };
 const recent = [player, ...bots.map((name, i) => ({ name, scarf: i + 1 }))];
 const mode = 'coconut';
 let phase = 'idle', end = 0, started = 0, myClimb = 0, myShakes = 0;

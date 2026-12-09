@@ -75,13 +75,10 @@
         <h2 style="margin-top:16px">設定</h2>
         <div class="row">
           <label>點幾下爬到樹頂<input type="number" min="30" max="200" step="1" required id="ccClimb"></label>
-          <label>每顆椰子搖幾下才掉<input type="number" min="1" max="50" step="1" required id="ccSpc"></label>
+          <label>每顆椰子點幾下才掉<input type="number" min="1" max="50" step="1" required id="ccSpc"></label>
           <label>椰子數<input type="number" id="ccNuts"></label>
           <label>取前幾名<input type="number" id="ccWin"></label>
-          <label>搖晃門檻<input type="number" id="ccTh"></label>
-          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ccFake">測試模式（可用點擊代替搖晃）</label>
         </div>
-        <p class="muted">搖晃門檻預設 19，數字越小越容易觸發；正式比賽請關閉測試模式。</p>
         <button class="btn" id="saveCoco" style="margin-top:8px">儲存椰子樹設定</button>
       </div>
 
@@ -172,14 +169,14 @@ $('pTable').addEventListener('click', (e) => {
 function loadForms() {
   const s = A.settings;
   $('ccClimb').value = s.coconut.climbTaps; $('ccSpc').value = s.coconut.shakesPerCoconut; $('ccNuts').value = s.coconut.coconuts;
-  $('ccWin').value = s.coconut.winners; $('ccTh').value = s.coconut.shakeThreshold; $('ccFake').checked = s.coconut.tapFallback;
+  $('ccWin').value = s.coconut.winners;
   $('sTitle').value = s.title;
 }
 $('saveCoco').addEventListener('click', () => {
   if (!$('ccClimb').reportValidity() || !$('ccSpc').reportValidity()) return;
   cmd('settings', { settings: { coconut: {
   climbTaps: $('ccClimb').value, shakesPerCoconut: $('ccSpc').value, coconuts: $('ccNuts').value,
-  winners: $('ccWin').value, shakeThreshold: $('ccTh').value, tapFallback: $('ccFake').checked } } });
+  winners: $('ccWin').value } } });
 });
 $('saveBase').addEventListener('click', () => cmd('settings', { settings: { title: $('sTitle').value } }));
 $('exportCsv').addEventListener('click', () => {

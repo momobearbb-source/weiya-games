@@ -94,6 +94,7 @@ strong, b { font-weight: 900; }
   background-image: radial-gradient(ellipse at 48% 34%,transparent 30%,#052d395b 100%), var(--island-scene);
   background-size: auto, auto 112%; background-position: 50% 83%;
   box-shadow: 0 7px 24px #8f633d26; }
+.mobile-stage.pov-stage { background-size: auto, auto 154%; background-position: center top; }
 .mobile-stage > canvas { position: absolute; inset: 0; }
 .mobile-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 0 2px #fff2b321, inset 0 10px 29px -18px #f7e1a8ad, inset 0 -18px 34px -29px #102927; }
@@ -145,6 +146,7 @@ strong, b { font-weight: 900; }
   background: linear-gradient(180deg,#3c594b,#233e34 56%,#1c342c); color: #eeefd4; box-shadow: 0 4px #061d18, inset 0 2px #d6e7cd45;
   transition: transform 110ms var(--ease-out);
   font-weight: 1000; font-size: clamp(23px,6.5vw,33px); user-select: none; -webkit-user-select: none; }
+#btnShake { grid-template-columns: auto; white-space: nowrap; }
 .pad .arrow { font-size: .77em; font-family: var(--numbers); }
 .pad.next { background: linear-gradient(166deg,#f5ffbb,#d2ec78 61%,#a2ce50); color: #182f21;
   border-color: #f6ffd3; box-shadow: 0 4px #668730, inset 0 2px #fff9, 0 0 17px #d3ef4940; }
@@ -188,8 +190,6 @@ strong, b { font-weight: 900; }
   .phone .center { padding-block: 10px; }
 }
 
-.coconut-step { text-align: right; color: #fff0a4; font-size: .79rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-
 /* 週年收尾 */
 .anniversary-end { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   gap: clamp(10px,2vh,22px); padding: clamp(20px,4vh,42px) clamp(12px,3vw,34px); overflow: hidden; isolation: isolate;
@@ -215,22 +215,77 @@ strong, b { font-weight: 900; }
 .anniversary-button { position: relative; z-index: 2; min-height: 37px; padding: 5px 16px; border: 1px solid #c97866;
   border-radius: 999px; color: #822a25; background: #fff6eb; font-weight: 850; font-size: 14px; cursor: pointer; pointer-events: auto; }
 .anniversary-button:focus-visible { outline-color: #a34134; }
-.anniversary-ribbons { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.anniversary-ribbons i { position: absolute; top: -26px; left: var(--x); width: clamp(5px,1vw,13px); height: clamp(13px,2.5vw,31px);
-  border-radius: 38% 15%; background: linear-gradient(90deg,#fff6,var(--ribbon) 42%,var(--ribbon) 70%,#8a353344);
-  animation: anniversary-ribbon var(--duration) ease-in var(--delay) 2 both; }
-.anniversary-ribbons .fall-flower { width: clamp(12px,2.1vw,28px); aspect-ratio: 1; height: auto; border-radius: 0;
-  background: radial-gradient(ellipse 25% 35% at 50% 24%,var(--ribbon) 92%,transparent),
-    radial-gradient(ellipse 35% 25% at 76% 50%,var(--ribbon) 92%,transparent),
-    radial-gradient(ellipse 25% 35% at 50% 76%,var(--ribbon) 92%,transparent),
-    radial-gradient(ellipse 35% 25% at 24% 50%,var(--ribbon) 92%,transparent); }
-.anniversary-ribbons .fall-spark { width: clamp(4px,.8vw,10px); height: auto; aspect-ratio: 1; border-radius: 50%; background: var(--ribbon); }
-@keyframes anniversary-ribbon {
-  0% { transform: translateY(-4vh) rotate(-40deg); opacity: 0; }
-  14%,82% { opacity: 1; }
-  55% { transform: translate3d(calc(var(--drift)*.42),55vh,0) rotate(calc(var(--tilt)*.57)); }
-  100% { transform: translate3d(var(--drift),115vh,0) rotate(var(--tilt)); opacity: 0; }
+.anniversary-ribbons { position: absolute; inset: 0; z-index: 1; container-type: size; pointer-events: none; }
+.anniversary-ribbons .is-gold { --light: #fff5c0; --metal: #f5b83e; --shade: #885018; --other-metal: #e8f0ff; }
+.anniversary-ribbons .is-silver { --light: #fff; --metal: #cbd8ed; --shade: #79869a; --other-metal: #ffcd57; }
+.celebration-piece {
+  position: absolute; top: -24px; left: var(--x); width: calc(clamp(4px,.7vw,10px) * var(--piece-size));
+  height: calc(clamp(13px,2.55vw,34px) * var(--piece-size));
+  border-radius: 46% 22% 44% 20%;
+  background: linear-gradient(120deg,var(--shade),var(--metal) 24%,var(--light) 43%,var(--metal) 67%,var(--shade));
+  animation: celebration-fall var(--duration) linear var(--delay) 1 both;
 }
+.celebration-piece.fall-foil {
+  width: calc(clamp(4px,.65vw,10px) * var(--piece-size)); height: auto; aspect-ratio: 1.17; border-radius: 1px;
+}
+.celebration-piece.fall-spark {
+  width: clamp(3px,.45vw,6px); height: auto; aspect-ratio: 1; border-radius: 50%;
+  background: var(--light); box-shadow: 0 0 5px var(--metal);
+}
+@keyframes celebration-fall {
+  0% { transform: translate3d(0,-16px,0) rotate(-35deg) scaleX(.55); opacity: 0; }
+  12%,78% { opacity: 1; }
+  32% { transform: translate3d(calc(var(--drift) * -.42),30cqh,0) rotate(calc(var(--tilt) * .32)) scaleX(1); }
+  63% { transform: translate3d(calc(var(--drift) * .36),63cqh,0) rotate(calc(var(--tilt) * .63)) scaleX(.52); }
+  100% { transform: translate3d(var(--drift),calc(100cqh + 36px),0) rotate(var(--tilt)) scaleX(.9); opacity: 0; }
+}
+.celebration-burst {
+  --radius: clamp(37px,11cqw,152px);
+  position: absolute; left: var(--x); top: var(--y); width: 0; height: 0;
+}
+.celebration-burst::before {
+  content: ''; position: absolute; left: -1px; bottom: 0; width: 2px; height: clamp(23px,8cqh,56px);
+  border-radius: 50%; background: linear-gradient(var(--light),var(--metal) 22%,transparent);
+  box-shadow: 0 -3px 7px -1px var(--metal);
+  animation: celebration-launch .64s cubic-bezier(.23,1,.32,1) var(--launch) both;
+}
+.celebration-burst::after {
+  content: ''; position: absolute; inset: -24px; border-radius: 50%;
+  background: radial-gradient(circle,var(--light),transparent 65%);
+  animation: celebration-glow .7s ease-out var(--burst-delay) both;
+}
+.burst-arm { position: absolute; transform: rotate(var(--angle)); }
+.burst-arm i {
+  position: absolute; right: 0; top: -1px; width: var(--trail); height: clamp(1.5px,.3vw,3.5px); border-radius: 50%;
+  transform-origin: right center;
+  background: linear-gradient(90deg,transparent,var(--metal) 57%,var(--light) 94%);
+  animation: celebration-burst 1.28s ease-out var(--burst-delay) both;
+}
+.burst-arm i::after {
+  content: ''; position: absolute; right: 0; top: 50%; width: clamp(2px,.43vw,5px); aspect-ratio: 1;
+  border-radius: 50%; transform: translateY(-50%); background: var(--light); box-shadow: 0 0 6px 1px var(--metal);
+}
+.burst-arm.opposite-metal i { background: linear-gradient(90deg,transparent,var(--other-metal) 70%,#fff); }
+@keyframes celebration-launch {
+  0% { transform: translateY(36cqh) scaleY(.85); opacity: 0; }
+  24% { opacity: .9; }
+  100% { transform: translateY(0) scaleY(.24); opacity: 0; }
+}
+@keyframes celebration-glow {
+  0% { transform: scale(.95); opacity: 0; }
+  22% { opacity: .62; }
+  100% { transform: scale(2); opacity: 0; }
+}
+@keyframes celebration-burst {
+  0% { transform: translateX(6px) scaleX(.3); opacity: 0; }
+  17% { opacity: 1; }
+  41% { transform: translateX(calc(.77 * var(--size) * var(--range) * var(--radius))) scaleX(.92); opacity: 1; }
+  70% { opacity: .8; }
+  100% { transform: translateX(calc(var(--size) * var(--range) * var(--radius))) scaleX(.28); opacity: 0; }
+}
+.phone .celebration-piece:nth-child(n + 73) { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .anniversary-ribbons { display: none; }
+  .celebration-burst { display: none; }
+  .celebration-piece { top: calc(8% + var(--x) * .75); opacity: .76; animation: none; transform: rotate(25deg); }
+  .celebration-piece:nth-child(n + 17) { display: none; }
 }

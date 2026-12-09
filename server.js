@@ -26,11 +26,9 @@ function defaultSettings() {
     title: '全鋒40週年尾牙活動',
     coconut: {
       climbTaps: 30,        // 爬到樹頂要點幾下
-      shakesPerCoconut: 10, // 每顆椰子要搖幾下
+      shakesPerCoconut: 10, // 每顆椰子要點幾下
       coconuts: 5,          // 每棵樹幾顆椰子
       winners: 3,           // 取前幾名
-      shakeThreshold: 19,   // 搖晃靈敏度（m/s²，越小越容易）
-      tapFallback: false,   // 測試模式：允許用點擊代替搖晃
     },
   };
 }
@@ -68,7 +66,9 @@ function load() {
     const j = JSON.parse(fs.readFileSync(legacy ? LEGACY_DATA_FILE : DATA_FILE, 'utf8'));
     const d = defaultSettings();
     S.settings.title = j.settings?.title || d.title;
-    S.settings.coconut = { ...d.coconut, ...j.settings?.coconut };
+    for (const key of Object.keys(d.coconut)) {
+      S.settings.coconut[key] = j.settings?.coconut?.[key] ?? d.coconut[key];
+    }
     S.settings.coconut.climbTaps = clampInt(S.settings.coconut.climbTaps, 30, 200, d.coconut.climbTaps);
     S.settings.coconut.shakesPerCoconut = clampInt(S.settings.coconut.shakesPerCoconut, 1, 50, d.coconut.shakesPerCoconut);
     if (!legacy) {
@@ -159,7 +159,7 @@ function coconutInput(ph, taps, shakes) {
   }
   if (shakes > 0 && p.climb >= cfg.climbTaps) {
     const before = p.coconuts;
-    p.shakes = Math.min(cfg.coconuts * cfg.shakesPerCoconut, p.shakes + allow(ph + ':s', shakes, 6));
+    p.shakes = Math.min(cfg.coconuts * cfg.shakesPerCoconut, p.shakes + allow(ph + ':s', shakes, 12));
     p.coconuts = Math.min(cfg.coconuts, Math.floor(p.shakes / cfg.shakesPerCoconut));
     if (p.coconuts > before && p.coconuts < cfg.coconuts) {
       pushEvent(C.events, `🥥 ${nameOf(ph)} 搖下第 ${p.coconuts} 顆椰子！`);
@@ -217,7 +217,7 @@ function coconutRoundState(full = false) {
       ...(full ? { employeeId: ph } : {}),
     })),
     cfg: { climbTaps: cfg.climbTaps, coconuts: cfg.coconuts, winners: cfg.winners,
-      shakesPerCoconut: cfg.shakesPerCoconut, shakeThreshold: cfg.shakeThreshold, tapFallback: cfg.tapFallback },
+      shakesPerCoconut: cfg.shakesPerCoconut },
   };
 }
 
@@ -332,7 +332,7 @@ io.on('connection', (socket) => {
 
   socket.on('logout', () => unbind(socket));
 
-  // 手機回報：t=爬樹點擊 s=搖晃（每 150ms 批次送一次）
+  // 手機回報：t=爬樹點擊 s=椰子點按（每 150ms 批次送一次）
   socket.on('in', (msg, cb) => {
     const ph = socket.data.employeeId;
     if (!ph || !msg) return;
@@ -401,8 +401,6 @@ function saveSettings(n) {
     s.coconut.shakesPerCoconut = clampInt(c.shakesPerCoconut, 1, 50, s.coconut.shakesPerCoconut);
     s.coconut.coconuts = clampInt(c.coconuts, 1, 10, s.coconut.coconuts);
     s.coconut.winners = clampInt(c.winners, 1, 10, s.coconut.winners);
-    s.coconut.shakeThreshold = clampInt(c.shakeThreshold, 11, 40, s.coconut.shakeThreshold);
-    if (typeof c.tapFallback === 'boolean') s.coconut.tapFallback = c.tapFallback;
   }
   dirty = true;
   return { ok: true };
