@@ -1,18 +1,23 @@
 /* Amy｜全鋒尾牙互動競賽 */
 .tv { min-width: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0,1fr) auto; overflow: hidden;
-  background: radial-gradient(ellipse at 16% -17%,#365544 0%,#132c29 43%,#081917 100%); }
+  background: linear-gradient(#fffbf2,#efdcd0); }
 .tv-head { padding: 1.3vh 2.2vw; display: flex; align-items: center; justify-content: space-between; gap: 2vw;
-  border-bottom: 1px solid #6a9d8980; background: #0b221fd9; }
+  border-bottom: 1px solid #e3cdbc; color: #662d29; background: #fffaf4; }
 .tv-head .brand { font-size: clamp(15px, 1.55vw, 29px); letter-spacing: .045em; }
-.tv-head .brand-gem { width: clamp(23px, 2.25vw, 43px); font-size: .74em; }
-.tv-stats { display: flex; align-items: center; gap: 1.7vw; color: #c4dacc; font-size: clamp(11px,1vw,18px); font-weight: 800; white-space: nowrap; }
-.tv-stats b { color: var(--lime); padding-left: .35vw; font-size: 1.3em; }
+.tv-head .brand img { height: clamp(20px,2.2vw,38px); max-width: min(37vw,274px); }
+.tv-head .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-stats { display: flex; align-items: center; gap: 1.7vw; color: #64524c; font-size: clamp(11px,1vw,18px); font-weight: 800; white-space: nowrap; }
+.tv-stats b { color: #9a302c; padding-left: .35vw; font-size: 1.3em; }
 .tv-main { position: relative; min-height: 0; }
-.tv-foot { display: flex; justify-content: space-between; color: #b2c8bc; font-weight: 750; font-size: clamp(10px, .9vw, 16px); padding: .6vh 2.2vw .85vh; }
+.tv-foot { display: flex; justify-content: space-between; color: #6f5d51; font-weight: 750; font-size: clamp(10px, .9vw, 16px); padding: .6vh 2.2vw .85vh; }
 .tv-scene { position: absolute; inset: 0; padding: 1.7vh 2.2vw 1vh; display: flex; flex-direction: column; gap: 1.5vh; min-height: 0; }
 .tv-scene h1 { font-size: clamp(25px, 4.2vw, 77px); line-height: 1.09; letter-spacing: -.035em; font-weight: 1000; text-shadow: 0 3px #9c7741, 0 6px #102820; }
 .tv-scene h2 { font-size: clamp(14px, 1.55vw, 29px); line-height: 1.18; font-weight: 950; }
 .tv-scene-head { display: flex; align-items: end; justify-content: space-between; gap: 2.6vw; }
+.tv-scene-head h1,.is-loading h1 { color: #7e2a2c; text-shadow: 0 2px #f6c9b4; }
+.tv-scene-head .tv-kicker,.tv-scene-head .tv-time { color: #654840; }
+.tv-scene-head .tv-time b { color: #9a302c; }
+.tv .anniversary-end { inset: 0 .9vw; }
 .tv-kicker { color: var(--lime); font-size: clamp(12px, 1.12vw, 21px); font-weight: 900; margin-bottom: .25vh; }
 .is-loading { justify-content: center; align-items: center; }
 .tv-lobby { flex-direction: row; align-items: center; justify-content: space-between; gap: 5vw; margin: 1.7vh 2.2vw .6vh; padding: 5vh 5.5vw; border-radius: 26px;
@@ -37,7 +42,7 @@
 .tv-time b { color: var(--amber); font-size: clamp(17px,2.4vw,43px); white-space: nowrap; }
 .coco-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,20.5%); gap: 1.2vw; }
 .tracks { display: flex; flex-direction: column; min-width: 0; min-height: 0; isolation: isolate; overflow: hidden; border-radius: 17px; border: 1px solid #b6c9939c;
-  box-shadow: 0 0 0 2px #041b18, 0 11px 35px #061b1999;
+  box-shadow: 0 8px 25px #8f633d30;
   background-image: linear-gradient(180deg,#0a262245,transparent 36%,#163e2d12 65%,#08291d68), var(--island-scene);
   background-position: center bottom; }
 .track-title { display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding: .9vh 1vw; color: #fff5cf; background: #102b2e96; border-bottom: 1px solid #fff2b858; }

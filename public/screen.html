@@ -7,10 +7,11 @@
 <title>大電視｜全鋒尾牙互動競賽</title>
 <link rel="stylesheet" href="/css/arcade.css">
 <link rel="stylesheet" href="/css/television.css">
+<link rel="preload" as="image" href="/img/tms-40-finale.webp">
 </head>
 <body class="tv">
 <header class="tv-head">
-  <div class="brand"><span class="brand-gem" aria-hidden="true">鋒</span><img src="/img/logo.svg" alt="" onerror="this.remove()"><span id="hTitle">全鋒汽車 尾牙互動競賽</span></div>
+  <div class="brand"><img class="tms-wordmark" src="/img/tms-logo.webp" width="274" height="38" alt="全鋒事業"><span id="hTitle">全鋒40週年尾牙活動</span></div>
   <div class="tv-stats"><span>已登錄 <b class="num" id="hCount">0</b></span><span>在線 <b class="num" id="hOnline">0</b></span></div>
 </header>
 <main class="tv-main">
@@ -44,10 +45,16 @@
     <h2 id="oCountTitle"></h2><div class="num" id="oCountNum"></div>
   </section>
   <section class="tv-overlay tv-result hidden" id="oWin" aria-label="比賽結果"></section>
+  <section class="anniversary-end" id="oAnniversary" aria-label="全鋒40週年尾牙收尾" hidden>
+    <div class="anniversary-copy"><h2>全鋒40週年尾牙饗宴</h2><p>謝謝大家熱情參與</p></div>
+    <div class="anniversary-ribbons" aria-hidden="true"></div>
+    <button class="anniversary-button" type="button">回看名次</button>
+  </section>
 </main>
 <footer class="tv-foot"><span id="screenStatus">大電視觀戰</span><span>製作｜Amy</span></footer>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/arcade-art.js"></script>
+<script src="/js/anniversary.js"></script>
 <script src="/js/screen.js"></script>
 </body>
 </html>

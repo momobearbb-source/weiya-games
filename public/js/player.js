@@ -7,11 +7,12 @@ const only = (id) => views.forEach((view) => show(view, view === id));
 const socket = io({ transports: ['websocket', 'polling'] });
 const registrationKey = 'weiya_employee_registration';
 const tree = ArcadeArt.climb($('climbCanvas'));
+const phoneEnding = createAnniversaryEnding($('cAnniversary'));
 ArcadeArt.portrait($('loginMonkey'), '全鋒');
 
 let pub = null, me = null, mine = null, identified = false;
 let ccDeadline = 0, lobbyIdentity;
-let gameKey = '', doneAt = 0, renderedWinners = '';
+let gameKey = '', doneAt = 0;
 let pending = { t: 0, s: 0 }, flight = null;
 let climb = 0, shakes = 0;
 
@@ -40,6 +41,7 @@ socket.on('connect', () => {
   });
 });
 socket.on('disconnect', () => {
+  phoneEnding.update(false);
   identified = false;
   clearInput();
   only('vConn');
@@ -68,6 +70,7 @@ socket.on('me', (state) => {
 socket.on('kicked', () => logout());
 
 function logout() {
+  phoneEnding.update(false);
   localStorage.removeItem(registrationKey);
   me = mine = null;
   clearInput();
@@ -201,6 +204,7 @@ function render() {
   say('who', me ? me.name : '');
   if (!me) { only('vLogin'); return; }
   if (pub.mode === 'coconut') { only('vCoco'); renderCoco(); return; }
+  phoneEnding.update(false);
   only('vLobby');
   const identity = me.name + '|' + me.scarf;
   if (identity !== lobbyIdentity) {
@@ -222,7 +226,22 @@ function motionHint() {
 function renderCoco() {
   const { phase, cfg, winners } = pub.coconut;
   const current = mine?.coconut;
-  const active = phase === 'playing' || phase === 'finished';
+  const finished = phase === 'finished';
+  show('phoneGameStage', !finished);
+  if (finished) {
+    // Use the shared standings even when the last personal input receipt is still in transit.
+    const rank = winners.findIndex((winner) => Number.isInteger(me.scarf)
+      ? winner.scarf === me.scarf
+      : winner.name === me.name) + 1;
+    phoneEnding.update(rank === 0);
+    $('cTrophy').hidden = rank === 0;
+    if (rank) say('cTrophyRank', '第 ' + rank + ' 名');
+    for (const id of ['cReady', 'cClimb', 'cShake']) show(id, false);
+    return;
+  }
+  phoneEnding.update(false);
+  $('cTrophy').hidden = true;
+  const active = phase === 'playing';
   const progress = active ? Math.min(1, climb / cfg.climbTaps) : 0;
   const fallen = active ? Math.min(cfg.coconuts, Math.floor(shakes / cfg.shakesPerCoconut)) : 0;
   if (current?.done && active) {
@@ -245,10 +264,9 @@ function renderCoco() {
   show('cReady', awaiting);
   show('cClimb', phase === 'playing' && progress < 1);
   show('cShake', phase === 'playing' && progress === 1 && !current?.done);
-  show('cOverlay', !celebrating && (awaiting || phase === 'finished' || !!current?.done));
+  show('cOverlay', !celebrating && (awaiting || !!current?.done));
   show('cCountNum', phase === 'countdown');
   show('cMedal', !!current?.done && active && !celebrating);
-  show('cOverList', phase === 'finished' && !current?.done && !!winners.length);
 
   if (awaiting) {
     say('cWinTotal', '取前 ' + cfg.winners + ' 名');
@@ -262,23 +280,6 @@ function renderCoco() {
     say('cMedal', '第 ' + current.rank + ' 名');
     say('cOverlayTitle', '椰子全掉了！');
     say('cOverlayMsg', current.rank <= cfg.winners ? '恭喜得獎，請等主持人唱名。' : '挑戰完成！');
-  } else if (phase === 'finished') {
-    say('cOverlayTitle', '比賽結束');
-    say('cOverlayMsg', winners.length ? '本場得獎名單' : '本場尚無完成者');
-    const key = JSON.stringify(winners);
-    if (key !== renderedWinners) {
-      renderedWinners = key;
-      $('cOverList').replaceChildren(...winners.map((winner, index) => {
-        const row = document.createElement('div');
-        row.className = 'hud-box';
-        const name = document.createElement('strong');
-        name.textContent = '第 ' + (index + 1) + ' 名　' + winner.name;
-        const time = document.createElement('span');
-        time.textContent = winner.sec + ' 秒';
-        row.append(name, time);
-        return row;
-      }));
-    }
   } else if (progress < 1) {
     say('climbTxt', climb + ' / ' + cfg.climbTaps);
     $('padL').classList.toggle('next', climb % 2 === 0);

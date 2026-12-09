@@ -19,7 +19,6 @@ function makePreview() {
       .replace(/<script src="\/(js\/[^"]+)"><\/script>/g, (_, file) => scriptTag(readPublic(file)
         .replace(/\blocalStorage\b/g, 'demoStorage')
         .replace("img.src = '/qr?t=' + encodeURIComponent(joinUrl)", "img.closest('.qr-card').hidden = true")))
-      .replace(/<img src="\/img\/logo\.svg"[^>]*>/g, '')
       .replace(/<a class="trial-link"[^>]*>[^<]*<\/a>/, '')
       .replace('id="cJoin"', 'id="cJoin" style="display:none"');
   }
@@ -27,7 +26,7 @@ function makePreview() {
   const pages = { phone: embed('index.html'), screen: embed('screen.html') };
   const img = path.join(publicDir, 'img');
   const art = Object.fromEntries(readdirSync(img)
-    .filter((file) => /^(hero-|gorilla-|palm-|pov-|island-depth\.webp$|coconut\.webp$)/.test(file))
+    .filter((file) => /^(hero-|gorilla-|palm-|pov-|tms-|island-depth\.webp$|coconut\.webp$)/.test(file))
     .map((file) => [file, 'data:image/webp;base64,' + readFileSync(path.join(img, file)).toString('base64')]));
   const html = Buffer.from(read('preview.html')
     .replace('__CHILD_SOURCE__', () => json(pages))
