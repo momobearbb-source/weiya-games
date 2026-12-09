@@ -38,10 +38,6 @@
       <canvas class="portrait" id="lobbyMonkey" aria-hidden="true"></canvas>
       <h1 id="lobbyName"></h1>
       <p>登錄完成，請看大電視，等待主持人開始。</p>
-      <div class="control-deck">
-        <button type="button" class="primary" id="btnPermLobby">開啟搖晃感應</button>
-        <p class="deck-help" id="shakeTest" role="status">賽前可以先試搖一下手機。</p>
-      </div>
     </section>
       <section class="phone-view game hidden" id="vCoco" aria-label="猴子搖椰子">
       <div class="mobile-stage jungle" id="phoneGameStage">
@@ -61,12 +57,10 @@
       </div>
       <div class="control-deck" id="cReady">
         <div class="deck-title"><h2>爬上樹頂・搖下椰子</h2><b id="cWinTotal"></b></div>
-        <p class="deck-help">左右交替點到樹頂，再搖手機讓椰子全部掉下來。</p>
-        <button type="button" class="primary" id="btnPermCoco">開啟搖晃感應</button>
-        <p class="deck-help hidden" id="cReadyHint" role="status"></p>
+        <p class="deck-help">左右交替點到樹頂，再點按「搖椰子」。</p>
       </div>
       <div class="control-deck hidden" id="cClimb">
-        <div class="deck-title"><h2>左右交替點</h2><b class="num" id="climbTxt"></b></div>
+        <div class="deck-title"><h2>左右交替爬樹</h2></div>
         <div class="dual-pads">
           <button type="button" class="pad" id="padL" aria-label="往左爬"><span class="arrow" aria-hidden="true">◀</span>左</button>
           <button type="button" class="pad pad-right" id="padR" aria-label="往右爬"><span class="arrow" aria-hidden="true">▶</span>右</button>
@@ -74,12 +68,9 @@
         <p class="deck-help">跟著亮起的按鍵，交替往上爬</p>
       </div>
       <div class="control-deck hidden" id="cShake">
-        <div class="deck-title"><h2 id="shakeTitle">搖手機，搖下椰子！</h2><b class="num" id="shakeTxt"></b></div>
+        <div class="deck-title"><h2 id="shakeTitle">搖下所有椰子</h2></div>
         <div class="meter" id="nextNut" role="progressbar" aria-label="下一顆椰子的進度"><i id="nutMeter"></i></div>
-        <div class="coconut-step" id="nutStep"></div>
-        <p class="deck-help" id="shakeHelp">握穩手機，短促地來回搖</p>
-        <button type="button" class="primary hidden" id="btnPermShake">開啟搖晃感應</button>
-        <button type="button" class="primary hidden" id="btnFakeShake">點擊搖椰子（測試模式）</button>
+        <button type="button" class="pad next" id="btnShake">搖椰子</button>
       </div>
       <section class="anniversary-end" id="cAnniversary" aria-label="全鋒40週年尾牙收尾" hidden>
         <div class="anniversary-copy"><h2>全鋒40週年尾牙饗宴</h2><p>謝謝大家熱情參與</p></div>

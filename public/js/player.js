@@ -115,43 +115,6 @@ setInterval(() => {
   });
 }, 150);
 
-let motionOn = false, armed = true, lastShake = 0, testShakes = 0, motionMessage = '';
-function onMotion(event) {
-  const a = event.accelerationIncludingGravity || event.acceleration;
-  if (!a || ![a.x, a.y, a.z].every(Number.isFinite)) return;
-  if (!motionOn) {
-    motionOn = true;
-    motionMessage = '';
-    render();
-  }
-  const magnitude = Math.hypot(a.x, a.y, a.z);
-  const threshold = pub?.coconut.cfg.shakeThreshold || 19;
-  const now = Date.now();
-  if (!armed && magnitude < threshold - 6) armed = true;
-  if (armed && magnitude > threshold && now - lastShake > 200) {
-    armed = false;
-    lastShake = now;
-    if (!pub?.coconut.cfg.tapFallback || !withinShake()) doShake();
-  }
-}
-
-const requiresPermission = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
-if (!requiresPermission) window.addEventListener('devicemotion', onMotion);
-async function enableMotion() {
-  if (!window.isSecureContext || typeof DeviceMotionEvent === 'undefined') {
-    motionMessage = '感應不可用。請確認使用安全連線，並用手機瀏覽器開啟。';
-  } else {
-    try {
-      if (requiresPermission && await DeviceMotionEvent.requestPermission() !== 'granted') throw new Error();
-      window.addEventListener('devicemotion', onMotion);
-      motionMessage = '請握穩手機試搖一下，確認感應有反應。';
-    } catch {
-      motionMessage = '感應權限尚未開啟。請在瀏覽器允許動作與方向存取。';
-    }
-  }
-  render();
-}
-['btnPermLobby', 'btnPermCoco', 'btnPermShake'].forEach((id) => $(id).addEventListener('click', enableMotion));
 const secLeft = (end) => Math.max(0, Math.ceil((end - Date.now()) / 1000));
 const feedback = (duration) => { if (navigator.vibrate) navigator.vibrate(duration); };
 function withinShake() {
@@ -159,19 +122,15 @@ function withinShake() {
     climb >= pub.coconut.cfg.climbTaps && !mine?.coconut?.done;
 }
 function doShake() {
-  if (withinShake()) {
-    const cfg = pub.coconut.cfg;
-    if (shakes >= cfg.coconuts * cfg.shakesPerCoconut) return;
-    pending.s++;
-    shakes++;
-    feedback(15);
-    tree.hit();
-  } else if (pub?.mode === 'lobby' || pub?.mode === 'coconut' && pub.coconut.phase === 'idle') {
-    testShakes++;
-  }
+  if (!withinShake()) return;
+  const cfg = pub.coconut.cfg;
+  if (shakes >= cfg.coconuts * cfg.shakesPerCoconut) return;
+  pending.s++;
+  shakes++;
+  feedback(15);
+  tree.hit();
   render();
 }
-$('btnFakeShake').addEventListener('click', () => { if (pub?.coconut.cfg.tapFallback && withinShake()) doShake(); });
 
 function onActionPress(id, act) {
   const button = $(id);
@@ -190,6 +149,7 @@ function tapSide(side) {
   feedback(8);
   renderCoco();
 }
+onActionPress('btnShake', doShake);
 onActionPress('padL', () => tapSide('L'));
 onActionPress('padR', () => tapSide('R'));
 document.addEventListener('keydown', (event) => {
@@ -212,15 +172,6 @@ function render() {
     ArcadeArt.portrait($('lobbyMonkey'), identity, me.scarf);
   }
   say('lobbyName', '嗨，' + me.name + '！');
-  show('btnPermLobby', !motionOn && !pub.coconut.cfg.tapFallback);
-  say('shakeTest', motionHint());
-}
-
-function motionHint() {
-  if (pub.coconut.cfg.tapFallback) return '目前為點擊測試模式。';
-  if (testShakes) return '感應正常｜已偵測 ' + testShakes + ' 次';
-  if (motionOn) return '感應已開啟，試著搖一下手機。';
-  return motionMessage || '賽前可以先試搖一下手機。';
 }
 
 function renderCoco() {
@@ -242,6 +193,7 @@ function renderCoco() {
   phoneEnding.update(false);
   $('cTrophy').hidden = true;
   const active = phase === 'playing';
+  $('phoneGameStage').classList.toggle('pov-stage', active && !current?.done);
   const progress = active ? Math.min(1, climb / cfg.climbTaps) : 0;
   const fallen = active ? Math.min(cfg.coconuts, Math.floor(shakes / cfg.shakesPerCoconut)) : 0;
   if (current?.done && active) {
@@ -254,7 +206,7 @@ function renderCoco() {
   const color = ArcadeArt.scarfColor(me.scarf, identity);
   tree.update({ progress, side: progress > 0 && !current?.done ? (climb % 2 ? -1 : 1) : 0,
     total: cfg.coconuts, fallen, color, shown: true, done: !!current?.done, firstPerson: active,
-    steps: climb, shakeCount: shakes }, { reset: awaiting });
+    atCrown: active && progress === 1 }, { reset: awaiting });
   $('cOverlay').dataset.phase = current?.done && active ? 'won' : phase;
   say('cStage', stage);
   say('cRemain', '樹上椰子 ' + (cfg.coconuts - fallen) + ' 顆');
@@ -273,29 +225,20 @@ function renderCoco() {
     say('cOverlayTitle', phase === 'idle' ? '猴子搖椰子' : '準備開爬');
     say('cOverlayMsg', phase === 'idle' ? '等待主持人開始' : '先點左鍵，再點右鍵');
     if (phase === 'countdown') say('cCountNum', Math.max(1, secLeft(ccDeadline)));
-    show('btnPermCoco', !motionOn && !cfg.tapFallback && phase === 'idle');
-    show('cReadyHint', !!motionMessage || motionOn);
-    say('cReadyHint', motionHint());
   } else if (current?.done) {
     say('cMedal', '第 ' + current.rank + ' 名');
     say('cOverlayTitle', '椰子全掉了！');
     say('cOverlayMsg', current.rank <= cfg.winners ? '恭喜得獎，請等主持人唱名。' : '挑戰完成！');
   } else if (progress < 1) {
-    say('climbTxt', climb + ' / ' + cfg.climbTaps);
     $('padL').classList.toggle('next', climb % 2 === 0);
     $('padR').classList.toggle('next', climb % 2 === 1);
   } else {
     const next = fallen >= cfg.coconuts ? 100 : (shakes % cfg.shakesPerCoconut) / cfg.shakesPerCoconut * 100;
     $('nutMeter').style.width = next + '%';
     $('nextNut').setAttribute('aria-valuenow', Math.round(next));
-    say('shakeTxt', '已落下 ' + fallen + '／' + cfg.coconuts + ' 顆');
-    say('nutStep', fallen >= cfg.coconuts ? '全部落下' : '本顆進度 ' + (shakes % cfg.shakesPerCoconut) + '／' + cfg.shakesPerCoconut);
-    say('shakeTitle', fallen >= cfg.coconuts ? '正在確認成績' : '搖下所有椰子');
-    const shakesRule = '每顆椰子搖 ' + cfg.shakesPerCoconut + ' 下。';
-    say('shakeHelp', shakesRule + (cfg.tapFallback ? '試玩可用點擊。' : motionMessage || '握穩手機，短促地來回搖。'));
-    show('btnPermShake', !motionOn && !cfg.tapFallback);
-    show('btnFakeShake', cfg.tapFallback);
-    $('btnFakeShake').disabled = fallen >= cfg.coconuts;
+    const allFallen = fallen >= cfg.coconuts;
+    say('shakeTitle', allFallen ? '正在確認成績' : '搖下所有椰子');
+    $('btnShake').disabled = allFallen;
   }
 }
 
