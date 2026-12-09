@@ -6,104 +6,136 @@
 <title>主持人控制台｜全鋒尾牙互動競賽</title>
 <link rel="stylesheet" href="/css/theme.css">
 <style>
-  body { padding: 16px; }
-  .wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
-  h1 { margin: 0; font-size: 26px; }
-  h2 { margin: 0 0 10px; font-size: 20px; color: var(--gold-300); }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
-  .btn { font-size: 15px; padding: 10px 14px; }
-  .btn.red { background: linear-gradient(180deg, #ff8a8a, #d33); color: #fff; box-shadow: 0 4px 0 #8a1010; }
-  .btn.on { outline: 3px solid #fff; }
-  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.15); font-weight: 700; font-size: 14px; }
-  .pill.live { background: var(--gold-400); color: var(--ink); }
-  label { font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-  input, textarea, select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c9a35a; background: var(--cream); color: var(--ink); }
-  input[type=number] { width: 100px; }
-  textarea { width: 100%; min-height: 160px; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,211,107,.2); }
-  th { color: var(--gold-300); position: sticky; top: 0; background: var(--red-800); }
-  .scroll { max-height: 420px; overflow: auto; }
-  .msg { min-height: 1.4em; color: var(--gold-300); font-weight: 700; }
-  .muted { opacity: .7; font-size: 13px; }
-  a { color: var(--gold-300); }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #888; }
-  .dot.on { background: #4ade80; }
+  :root { --paper:#fffcf6; --line:#e8dacc; --wine:#661d22; --sub:#6b524a; --text:#342322; }
+  body { height:auto; min-height:100%; padding:clamp(12px,3vw,36px); background:#f7f0e7; color:var(--text); }
+  .wrap { max-width:1160px; margin:auto; }
+  #app { display:grid; gap:16px; }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:clamp(24px,4vw,34px); line-height:1.16; }
+  h2 { font-size:20px; color:var(--wine); }
+  h3 { font-size:16px; color:var(--wine); }
+  .eyebrow { font-size:13px; font-weight:700; color:#ffe1a1; margin-bottom:6px; }
+  .card { min-width:0; color:var(--text); background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:clamp(14px,2.3vw,24px); box-shadow:0 3px 9px #49242b0a; }
+  .header { color:var(--cream); background:linear-gradient(120deg,#68232a,#441319); border-color:#66232a; }
+  .row { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+  .spread { justify-content:space-between; }
+  .summary { display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; margin-top:16px; }
+  .summary div { min-width:0; padding:10px 13px; border:1px solid #ffd89459; border-radius:10px; background:#ffffff12; }
+  .summary span { display:block; color:#ffe5c5; font-size:13px; }
+  .summary b { display:block; margin-top:3px; font-size:clamp(16px,3.4vw,23px); line-height:1.25; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .stack { display:grid; gap:14px; }
+  .mode[aria-pressed=true] { color:#fff8ea; background:var(--wine); border-color:var(--wine); }
+  .muted { color:var(--sub); font-size:14px; line-height:1.5; }
+  .btn,.shortcut { display:inline-flex; align-items:center; justify-content:center; min-height:44px; font-size:14px; padding:8px 13px; border-radius:9px; border:1px solid #d9a93d; box-shadow:none; text-decoration:none; }
+  .btn:active { transform:translateY(1px); box-shadow:none; }
+  .btn:disabled { opacity:.52; cursor:default; }
+  .btn.ghost { color:var(--wine); background:#fff8ed; border-color:#dec9b8; box-shadow:none; }
+  .btn.red { color:#942533; background:#fff2ef; border-color:#e1a7a9; }
+  .shortcut { color:#fff3d5; border-color:#f2d19371; }
+  :is(button,a,input):focus-visible { outline:3px solid #bb7728; outline-offset:2px; }
+  .pill { display:inline-block; padding:4px 9px; border-radius:999px; background:#f5e9df; color:#712b30; font-weight:800; font-size:13px; }
+  .pill.live { background:#e0f2df; color:#22613a; }
+  label { display:grid; gap:5px; font-size:14px; font-weight:700; }
+  input { width:100%; min-width:0; min-height:44px; padding:8px 10px; border-radius:8px; border:1px solid #cfb8a5; background:#fff; color:var(--text); font:inherit; }
+  .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .section-divider { border-top:1px solid var(--line); padding-top:14px; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; }
+  th,td { text-align:left; vertical-align:middle; padding:8px 7px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  th { color:var(--wine); background:#f3e8dc; position:sticky; top:0; }
+  .scroll { max-height:390px; overflow:auto; }
+  .search { flex:1 1 190px; }
+  .status { color:var(--sub); font-size:13px; }
+  .status.on { color:#22613a; font-weight:700; }
+  .col-status { width:64px; }
+  .col-action { width:70px; }
+  .msg { margin:0; font-weight:700; color:var(--wine); font-size:14px; }
+  #msg:not(:empty) { position:fixed; z-index:4; bottom:16px; right:16px; max-width:calc(100vw - 32px); padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--paper); box-shadow:0 4px 18px #49242b30; }
+  .msg:empty { display:none; }
+  .signin { max-width:420px; margin:10vh auto; }
+  @media (max-width:740px) { .grid2 { grid-template-columns:1fr; } }
+  @media (max-width:400px) { th,td { padding-inline:4px; } .summary div { padding:8px; } .col-action { width:62px; } .col-status { width:52px; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="card hidden" id="loginBox" style="max-width:420px;margin:10vh auto">
-    <h1 style="margin-bottom:14px">🎛️ 主持人控制台</h1>
-    <form id="loginForm" class="row">
-      <input id="key" type="password" placeholder="請輸入主持人密碼" style="flex:1">
+<main class="wrap">
+  <section class="card stack signin hidden" id="loginBox">
+    <h1>主持人控制台</h1>
+    <form id="loginForm" class="stack">
+      <label>主持人密碼<input id="key" type="password" autocomplete="current-password" required></label>
       <button class="btn">登入</button>
     </form>
-    <p class="msg" id="loginMsg"></p>
-  </div>
+    <p class="msg" id="loginMsg" role="status"></p>
+  </section>
 
-  <div id="app" class="hidden" style="display:grid;gap:16px">
-    <div class="card row" style="justify-content:space-between">
-      <div><h1>🎛️ 主持人控制台</h1><div class="muted">已登錄 <b id="sCount">0</b> 人｜在線 <b id="sOnline">0</b>｜目前畫面：<b id="sMode"></b></div></div>
-      <div class="row">
-        <a href="/screen" target="_blank">開啟大螢幕 ↗</a>
-        <a href="/" target="_blank">手機頁 ↗</a>
+  <div id="app" class="hidden">
+    <header class="card header">
+      <div class="row spread">
+        <div><p class="eyebrow">全鋒 40 週年尾牙</p><h1>主持人控制台</h1></div>
+        <nav class="row" aria-label="遊戲入口">
+          <a class="shortcut" href="/screen" target="_blank" rel="noopener">開啟大螢幕 ↗</a>
+          <a class="shortcut" href="/" target="_blank" rel="noopener">開啟手機頁 ↗</a>
+        </nav>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>切換畫面（大螢幕與所有手機同步切換）</h2>
-      <div class="row">
-        <button class="btn mode" data-mode="lobby">🏠 大廳（登錄 QR Code）</button>
-        <button class="btn mode" data-mode="coconut">🐒 猴子摘椰子</button>
+      <div class="summary">
+        <div><span>已登錄</span><b id="sCount">0</b></div>
+        <div><span>在線</span><b id="sOnline">0</b></div>
+        <div><span>目前畫面</span><b id="sMode">大廳</b></div>
       </div>
-      <p class="msg" id="msg"></p>
-    </div>
+    </header>
 
     <div class="grid2">
-      <div class="card">
-        <h2>🐒 猴子摘椰子 <span class="pill" id="cPhase"></span></h2>
+      <section class="card stack">
+        <div class="row spread"><h2>猴子摘椰子</h2><span class="pill" id="cPhase">待命</span></div>
         <div class="row">
-          <button class="btn" data-cmd="coconut:start">▶ 開始（倒數 3 秒）</button>
-          <button class="btn ghost" data-cmd="coconut:end">⏹ 強制結束</button>
-          <button class="btn ghost" data-cmd="coconut:reset">↺ 重置</button>
+          <button class="btn" data-cmd="coconut:start">開始比賽（倒數 3 秒）</button>
+          <button class="btn ghost" data-cmd="coconut:end">強制結束</button>
+          <button class="btn ghost" data-cmd="coconut:reset">重置本輪</button>
         </div>
-        <p class="muted" style="margin:8px 0">參賽 <b id="cPlaying">0</b> 人。達到設定名額後自動結束。</p>
-        <table><thead><tr><th>名次</th><th>暱稱</th><th>員編</th><th>秒數</th></tr></thead><tbody id="cWinners"></tbody></table>
-        <h2 style="margin-top:16px">設定</h2>
-        <div class="row">
-          <label>點幾下爬到樹頂<input type="number" min="30" max="200" step="1" required id="ccClimb"></label>
-          <label>每顆椰子點幾下才掉<input type="number" min="1" max="50" step="1" required id="ccSpc"></label>
-          <label>椰子數<input type="number" id="ccNuts"></label>
-          <label>取前幾名<input type="number" id="ccWin"></label>
+        <p class="muted">本輪已有 <b id="cPlaying">0</b> 人操作。全員完成、達四分鐘或主持人手動結束時結算。</p>
+        <div class="section-divider stack">
+          <h3>切換畫面</h3>
+          <p class="muted">大螢幕和參賽手機會同步切換。</p>
+          <div class="row">
+            <button class="btn ghost mode" data-mode="lobby" aria-pressed="false">登錄大廳</button>
+            <button class="btn ghost mode" data-mode="coconut" aria-pressed="false">遊戲畫面</button>
+          </div>
+          <p class="msg" id="msg" role="status"></p>
         </div>
-        <button class="btn" id="saveCoco" style="margin-top:8px">儲存椰子樹設定</button>
-      </div>
+        <div class="section-divider stack">
+          <h3>得獎名次</h3>
+          <div class="scroll"><table><thead><tr><th>名次</th><th>暱稱</th><th>員編</th><th>秒數</th></tr></thead><tbody id="cWinners"></tbody></table></div>
+        </div>
+      </section>
 
+      <section class="card stack">
+        <h2>比賽設定</h2>
+        <div class="fields">
+          <label>爬到樹頂的點按次數<input type="number" min="30" max="200" step="1" required id="ccClimb"></label>
+          <label>每顆椰子的點按次數<input type="number" min="1" max="50" step="1" required id="ccSpc"></label>
+          <label>椰子數<input type="number" min="1" max="10" step="1" required id="ccNuts"></label>
+          <label>得獎名額<input type="number" min="1" max="10" step="1" required id="ccWin"></label>
+        </div>
+        <div><button class="btn" id="saveCoco">儲存比賽設定</button></div>
+        <div class="section-divider stack">
+          <h3>基本設定</h3>
+          <label>活動標題<input id="sTitle" maxlength="40"></label>
+          <div><button class="btn ghost" id="saveBase">儲存活動標題</button></div>
+        </div>
+      </section>
     </div>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>基本設定</h2>
-        <label>活動標題<input id="sTitle"></label>
-        <button class="btn" id="saveBase" style="margin-top:8px">儲存基本設定</button>
+    <section class="card stack">
+      <div class="row spread"><h2>參賽名單</h2><span class="pill" id="pCount">0 人</span></div>
+      <div class="row">
+        <input id="pSearch" class="search" type="search" aria-label="搜尋暱稱或員編" placeholder="搜尋暱稱或員編">
+        <button class="btn ghost" id="exportCsv">匯出 CSV（名單檔）</button>
       </div>
-      <div class="card">
-        <h2>參賽名單 <span class="pill" id="pCount"></span></h2>
-        <div class="row" style="margin-bottom:8px">
-          <input id="pSearch" placeholder="搜尋暱稱／員編" style="flex:1">
-          <button class="btn ghost" id="exportCsv">⬇ 匯出 CSV</button>
-        </div>
-        <div class="scroll"><table><thead><tr><th></th><th>暱稱</th><th>員編</th><th></th></tr></thead><tbody id="pTable"></tbody></table></div>
-        <div style="margin-top:14px;border-top:1px solid rgba(255,211,107,.3);padding-top:12px">
-          <button class="btn red" id="clearAll">🗑 清除所有參賽資料（活動結束後使用）</button>
-        </div>
-      </div>
-    </div>
+      <div class="scroll"><table><thead><tr><th class="col-status">狀態</th><th>暱稱</th><th>員編</th><th class="col-action">操作</th></tr></thead><tbody id="pTable"></tbody></table></div>
+      <div class="section-divider"><button class="btn red" id="clearAll">清除所有參賽資料（活動結束後使用）</button></div>
+    </section>
   </div>
-</div>
+</main>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -143,13 +175,17 @@ document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', ()
 
 function render() {
   $('sCount').textContent = A.count; $('sOnline').textContent = A.online; $('sMode').textContent = MODE[A.mode];
-  document.querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === A.mode));
+  document.querySelectorAll('.mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === A.mode)));
   const C = A.coconut;
-  $('saveCoco').disabled = C.phase === 'countdown' || C.phase === 'playing';
+  const running = C.phase === 'countdown' || C.phase === 'playing';
+  $('saveCoco').disabled = running;
+  document.querySelector('[data-cmd="coconut:start"]').disabled = running;
+  document.querySelector('[data-cmd="coconut:end"]').disabled = !running;
+  document.querySelector('[data-cmd="coconut:reset"]').disabled = C.phase === 'idle';
   $('cPhase').textContent = CPH[C.phase]; $('cPhase').className = 'pill' + (C.phase === 'playing' ? ' live' : '');
   $('cPlaying').textContent = C.playing;
   $('cWinners').innerHTML = C.winners.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name)}</td><td>${esc(w.employeeId)}</td><td>${w.sec}</td></tr>`).join('')
-    || '<tr><td colspan="4" class="muted">尚無</td></tr>';
+    || '<tr><td colspan="4" class="muted">本輪尚無得獎者</td></tr>';
   renderPlayers();
 }
 
@@ -157,8 +193,9 @@ function renderPlayers() {
   const q = $('pSearch').value.trim();
   const list = A.players.filter((p) => !q || (p.name + p.employeeId).includes(q));
   $('pCount').textContent = `${A.players.length} 人`;
-  $('pTable').innerHTML = list.map((p) => `<tr><td><span class="dot ${p.online ? 'on' : ''}"></span></td><td>${esc(p.name)}</td><td>${esc(p.employeeId)}</td>
-    <td><button class="btn ghost" style="padding:4px 8px;font-size:13px" data-del="${esc(p.employeeId)}">刪除</button></td></tr>`).join('');
+  $('pTable').innerHTML = list.map((p) => `<tr><td><span class="status ${p.online ? 'on' : ''}">${p.online ? '在線' : '離線'}</span></td><td>${esc(p.name)}</td><td>${esc(p.employeeId)}</td>
+    <td><button class="btn ghost" data-del="${esc(p.employeeId)}">刪除</button></td></tr>`).join('')
+    || `<tr><td colspan="4" class="muted">${q ? '沒有符合的參賽者' : '尚無參賽者登錄'}</td></tr>`;
 }
 $('pSearch').addEventListener('input', () => A && renderPlayers());
 $('pTable').addEventListener('click', (e) => {
@@ -173,7 +210,7 @@ function loadForms() {
   $('sTitle').value = s.title;
 }
 $('saveCoco').addEventListener('click', () => {
-  if (!$('ccClimb').reportValidity() || !$('ccSpc').reportValidity()) return;
+  if (!['ccClimb', 'ccSpc', 'ccNuts', 'ccWin'].every((id) => $(id).reportValidity())) return;
   cmd('settings', { settings: { coconut: {
   climbTaps: $('ccClimb').value, shakesPerCoconut: $('ccSpc').value, coconuts: $('ccNuts').value,
   winners: $('ccWin').value } } });
