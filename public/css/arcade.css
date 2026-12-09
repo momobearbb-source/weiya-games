@@ -94,7 +94,7 @@ strong, b { font-weight: 900; }
   background-image: radial-gradient(ellipse at 48% 34%,transparent 30%,#052d395b 100%), var(--island-scene);
   background-size: auto, auto 112%; background-position: 50% 83%;
   box-shadow: 0 7px 24px #8f633d26; }
-.mobile-stage.pov-stage { background-size: auto, auto 154%; background-position: center top; }
+.mobile-stage.pov-stage { background-size: auto, cover; background-position: center, center 38%; }
 .mobile-stage > canvas { position: absolute; inset: 0; }
 .mobile-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 0 2px #fff2b321, inset 0 10px 29px -18px #f7e1a8ad, inset 0 -18px 34px -29px #102927; }

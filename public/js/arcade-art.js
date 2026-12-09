@@ -354,7 +354,7 @@
   function climb(canvas, compact = false) {
     let state = { progress: 0, total: 5, fallen: 0, side: 0, color: colors[0], shown: !compact, depth: 0, course: 0 };
     let progress = 0, side = 0, lastShake = -Infinity, lastCrown = -Infinity, victoryAt = null, falling = [];
-    let activeFruit;
+    let activeFruit, coconutPov;
     let first = true;
 
     const request = createCanvas(canvas, (ctx, w, h, now, dt) => {
@@ -364,7 +364,12 @@
       const sinceShake = now - lastShake;
       const tremor = reduced || sinceShake >= 270 ? 0 : (1 - sinceShake / 270) * Math.sin(sinceShake / 23);
       if (state.firstPerson && !state.done) {
-        const scene = drawFirstPerson(ctx, w, h, now, { ...state, progress, side, tremor, falling });
+        if (coconutPov === undefined) {
+          try { coconutPov = window.createCoconutPov?.(art, paint) ?? null; }
+          catch { coconutPov = null; }
+        }
+        const view = { ...state, progress, side, tremor, falling };
+        const scene = coconutPov?.(ctx, w, h, now, view) ?? drawFirstPerson(ctx, w, h, now, view);
         falling = scene.released;
         activeFruit = scene.activeFruit;
         return falling.length > 0 || (!reduced && sinceShake < 270) ||
