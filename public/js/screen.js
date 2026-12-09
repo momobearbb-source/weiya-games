@@ -5,6 +5,7 @@ const say = (id, value) => { if ($(id).textContent !== String(value)) $(id).text
 const scenes = ['sConn', 'sLobby', 'sCoco'];
 const only = (id) => scenes.forEach((scene) => show(scene, scene === id));
 const socket = io({ transports: ['websocket', 'polling'] });
+const tvEnding = createAnniversaryEnding($('oAnniversary'), () => $('oPlayEnding'));
 const joinUrl = location.origin + '/';
 document.querySelectorAll('.qrimg').forEach((img) => { img.src = '/qr?t=' + encodeURIComponent(joinUrl); });
 document.querySelectorAll('.qrurl').forEach((label) => { label.textContent = joinUrl; });
@@ -34,6 +35,7 @@ socket.on('screen', (state) => {
 });
 
 function hideOverlays() {
+  tvEnding.update(false);
   show('oCount', false);
   show('oWin', false);
   overlayKey = '';
@@ -57,6 +59,7 @@ function render() {
 }
 
 function countOverlay(title, time) {
+  tvEnding.update(false);
   show('oWin', false);
   show('oCount', true);
   say('oCountTitle', title);
@@ -172,8 +175,10 @@ function resultOverlay(key, html, after) {
   show('oWin', true);
   if (overlayKey === key) return;
   overlayKey = key;
-  $('oWin').innerHTML = html();
+  $('oWin').innerHTML = html() + '<button class="anniversary-button" id="oPlayEnding" type="button">週年收尾</button>';
+  $('oPlayEnding').addEventListener('click', tvEnding.open);
   if (after) after();
+  tvEnding.update(true);
 }
 
 setInterval(() => {

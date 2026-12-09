@@ -58,39 +58,42 @@ strong, b { font-weight: 900; }
 }
 
 /* 手機 */
-.phone { min-height: 100vh; min-height: 100dvh; background: radial-gradient(ellipse at 50% -22%,#334c36 0%,#142d28 43%,#071719 100%); }
+.phone { min-height: 100vh; min-height: 100dvh; color: #362a25; background: linear-gradient(#fffaf4,#f4e6d9); }
 .phone-shell { width: min(100%, 492px); min-height: 100vh; min-height: 100dvh; margin-inline: auto; display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) max(0px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0px,env(safe-area-inset-left)); }
-.phone-head { padding: 9px 14px; min-height: 52px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.phone-head { padding: 13px 16px; min-height: 57px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .phone-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .phone-actions .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trial-link { flex: none; color: #ffdf9e; font-size: .79rem; font-weight: 800; }
+.trial-link { flex: none; color: #9a302c; font-size: .79rem; font-weight: 800; }
 .phone-head .brand { font-size: 16px; white-space: nowrap; }
-.phone-head .who { max-width: 48%; min-width: 0; text-align: right; font-size: 12px; font-weight: 800; color: #bddece; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand img.tms-wordmark { display: block; width: auto; height: clamp(20px, 5.5vw, 29px); max-width: min(56vw,210px); flex: none; object-fit: contain; object-position: left center; }
+.phone-head .who { max-width: 48%; min-width: 0; text-align: right; font-size: 12px; font-weight: 800; color: #635149; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone-main { flex: 1; display: grid; padding: 0 10px 12px; min-height: 0; }
 .phone-view { min-width: 0; min-height: 0; }
 .phone h1 { font-size: clamp(27px, 8vw, 36px); font-weight: 1000; line-height: 1.12; letter-spacing: -.035em; }
 .phone .center { display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 26px 14px; }
 .phone .portrait { width: 118px; height: 118px; }
 .phone .portrait.small { width: 85px; height: 85px; }
-.phone .footer-credit { margin: 8px 0 0; }
-.login { display: flex; flex-direction: column; gap: 13px; align-self: center; padding-block: 4px; }
+.phone .footer-credit { position: absolute; inset: auto 0 8px; color: #76685c; font-size: 11px; }
+.login { display: flex; flex-direction: column; justify-content: center; gap: 13px; position: relative; padding: 12px 4px 40px; }
 .login-hero { min-height: 164px; border-radius: 19px; display: flex; align-items: flex-end; gap: 8px; overflow: hidden; padding: 17px 13px 17px 16px;
-  border: 1px solid #89bf9672; background-image: linear-gradient(90deg,#072327e8,#06313366 68%,#08332924), var(--island-scene); }
+  color: #fff8ec; border: 0; background-image: linear-gradient(90deg,#51342cbe,#714c2d33 72%,#08332915), var(--island-scene); }
 .login-hero h1 { max-width: 265px; text-shadow: 0 2px 14px #031719; }
 .login-hero .portrait { flex: none; width: 84px; height: 84px; }
-.login-form { display: grid; gap: 7px; padding: 14px; }
-.login-form label { color: #d5e8d9; font-weight: 850; font-size: 14px; }
+.login-form { display: grid; gap: 7px; padding: 14px; background: #fffaf5; border: 1px solid #e3d2c2; }
+.login-form label { color: #503f35; font-weight: 850; font-size: 14px; }
 .login-form label:not(:first-child) { margin-top: 4px; }
-.login-form input, .login-form select { width: 100%; min-height: 43px; padding: 8px 10px; border: 1px solid #527b71; background: #092126; color: var(--light); border-radius: 8px; }
-.login-form :is(input,select)::placeholder { color: #a7beb6; }
-.login-form button { margin-block: 4px; }
+.login-form input, .login-form select { width: 100%; min-height: 43px; padding: 8px 10px; border: 1px solid #d4c0af; background: #fff; color: #362a25; border-radius: 8px; }
+.login-form :is(input,select)::placeholder { color: #74655a; }
+.login-form .error { color: #a02a24; }
+.login-form button { margin-block: 4px; color: #fff7ec; background: linear-gradient(#ba473e,#9b2f2b); box-shadow: 0 3px #7d2c28; }
+.phone :is(button,input,a):focus-visible { outline-color: #b64a41; }
 .login-form .muted { font-size: 12px; }
-.game { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
+.game { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; position: relative; color: var(--light); }
 .mobile-stage { flex: 1; position: relative; overflow: hidden; isolation: isolate; min-height: 245px; border: 1px solid #9cbd8d91; border-radius: 16px;
   background-image: radial-gradient(ellipse at 48% 34%,transparent 30%,#052d395b 100%), var(--island-scene);
   background-size: auto, auto 112%; background-position: 50% 83%;
-  box-shadow: 0 0 0 2px #051615, 0 14px 36px #00171480; }
+  box-shadow: 0 7px 24px #8f633d26; }
 .mobile-stage > canvas { position: absolute; inset: 0; }
 .mobile-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 0 2px #fff2b321, inset 0 10px 29px -18px #f7e1a8ad, inset 0 -18px 34px -29px #102927; }
@@ -149,8 +152,6 @@ strong, b { font-weight: 900; }
 .pad-right .arrow { order: 2; }
 .control-deck .primary { min-height: 41px; padding: 7px 10px; }
 .status-medal { background: #ffe49e; color: #402b24; border: 2px solid #fff4ba; box-shadow: 0 5px #a67544; font: 900 34px/1 var(--numbers); padding: 8px 15px; border-radius: 10px; }
-.mobile-results { width: min(100%, 290px); font-size: 14px; display: grid; gap: 3px; }
-.mobile-results > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 9px; }
 .game-overlay .muted { color: #d9e9d8; font-size: 14px; }
 .mobile-tug-stage { min-height: 230px; }
 .mobile-score { position: absolute; z-index: 1; inset: auto 8px 8px; padding: 8px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 7px; align-items: center; }
@@ -167,6 +168,8 @@ strong, b { font-weight: 900; }
 #tDeck[data-team="challenger"] .pull { color: #421f19; background: linear-gradient(166deg,#ffdfa9,#ffac80 58%,#ed7958); box-shadow: inset 0 2px #fff9, 0 5px 0 #a64d36, 0 8px 18px #0004; }
 #tDeck[data-team="challenger"] .pull:active { box-shadow: inset 0 1px #fff7, 0 2px 0 #a64d36; }
 .phone .neutral-panel { align-self: center; width: 100%; }
+.phone .neutral-panel.hud-box { color: var(--light); }
+.phone #vConn .muted { color: #74655a; }
 .phone .neutral-panel p { max-width: 330px; }
 .phone .neutral-panel .control-deck { width: min(100%,335px); }
 @media (max-height: 730px) and (orientation: portrait) {
@@ -186,3 +189,48 @@ strong, b { font-weight: 900; }
 }
 
 .coconut-step { text-align: right; color: #fff0a4; font-size: .79rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* 週年收尾 */
+.anniversary-end { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: clamp(10px,2vh,22px); padding: clamp(20px,4vh,42px) clamp(12px,3vw,34px); overflow: hidden; isolation: isolate;
+  background: #9f182a url('/img/tms-40-finale.webp') center center / cover no-repeat; color: #fff2de;
+  border: 0; border-radius: 16px; text-align: center; }
+.anniversary-copy { position: relative; z-index: 2; max-width: 100%; text-shadow: 0 3px 16px #56121d; }
+.anniversary-copy h2 { font-size: clamp(22px,4vw,63px); font-weight: 950; line-height: 1.13; letter-spacing: .025em; }
+.anniversary-copy p { margin-top: .55em; color: #ffe0b9; font-size: clamp(14px,1.75vw,24px); font-weight: 700; letter-spacing: .12em; }
+.phone .anniversary-end { padding-bottom: clamp(44px,16dvh,146px); }
+@media (orientation: portrait) {
+  .phone .anniversary-end { background-image: url('/img/tms-40-finale-portrait.webp'); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .phone .anniversary-end { padding-bottom: 18px; }
+}
+.phone .anniversary-copy h2 { font-size: clamp(22px,6.6vw,33px); }
+.phone-trophy { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-rows: auto minmax(0,1fr); justify-items: center;
+  padding: clamp(18px,5vh,40px) 12px 14px; border-radius: 16px; text-align: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 54%,#ecaa5f 0%,#b5362c 45%,#7a1d2b 91%); color: #fff1ce; }
+.phone-trophy img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.trophy-copy p { color: #ffe0a6; font-size: clamp(17px,4.6vw,24px); font-weight: 800; letter-spacing: .12em; }
+.trophy-copy h2 { color: #fff4d9; font-size: clamp(40px,13vw,70px); font-weight: 950; line-height: 1.08; text-shadow: 0 4px 14px #701925; }
+.anniversary-button { position: relative; z-index: 2; min-height: 37px; padding: 5px 16px; border: 1px solid #c97866;
+  border-radius: 999px; color: #822a25; background: #fff6eb; font-weight: 850; font-size: 14px; cursor: pointer; pointer-events: auto; }
+.anniversary-button:focus-visible { outline-color: #a34134; }
+.anniversary-ribbons { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.anniversary-ribbons i { position: absolute; top: -26px; left: var(--x); width: clamp(5px,1vw,13px); height: clamp(13px,2.5vw,31px);
+  border-radius: 38% 15%; background: linear-gradient(90deg,#fff6,var(--ribbon) 42%,var(--ribbon) 70%,#8a353344);
+  animation: anniversary-ribbon var(--duration) ease-in var(--delay) 2 both; }
+.anniversary-ribbons .fall-flower { width: clamp(12px,2.1vw,28px); aspect-ratio: 1; height: auto; border-radius: 0;
+  background: radial-gradient(ellipse 25% 35% at 50% 24%,var(--ribbon) 92%,transparent),
+    radial-gradient(ellipse 35% 25% at 76% 50%,var(--ribbon) 92%,transparent),
+    radial-gradient(ellipse 25% 35% at 50% 76%,var(--ribbon) 92%,transparent),
+    radial-gradient(ellipse 35% 25% at 24% 50%,var(--ribbon) 92%,transparent); }
+.anniversary-ribbons .fall-spark { width: clamp(4px,.8vw,10px); height: auto; aspect-ratio: 1; border-radius: 50%; background: var(--ribbon); }
+@keyframes anniversary-ribbon {
+  0% { transform: translateY(-4vh) rotate(-40deg); opacity: 0; }
+  14%,82% { opacity: 1; }
+  55% { transform: translate3d(calc(var(--drift)*.42),55vh,0) rotate(calc(var(--tilt)*.57)); }
+  100% { transform: translate3d(var(--drift),115vh,0) rotate(var(--tilt)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anniversary-ribbons { display: none; }
+}

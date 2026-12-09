@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b2328">
+<meta name="theme-color" content="#fbf5ec">
 <meta name="author" content="Amy">
 <title>全鋒尾牙｜手機參賽</title>
 <link rel="stylesheet" href="/css/arcade.css">
 <link rel="preload" as="image" href="/img/hero-ready.webp">
+<link rel="preload" as="image" href="/img/tms-40-finale-portrait.webp" media="(orientation: portrait)">
+<link rel="preload" as="image" href="/img/tms-40-finale.webp" media="(orientation: landscape)">
 </head>
 <body class="phone">
 <div class="phone-shell">
   <header class="phone-head">
-    <div class="brand"><span class="brand-gem" aria-hidden="true">鋒</span><img src="/img/logo.svg" alt="" onerror="this.remove()">全鋒尾牙</div>
+    <div class="brand"><img class="tms-wordmark" src="/img/tms-logo.webp" width="274" height="38" alt="全鋒事業"></div>
     <div class="phone-actions"><a class="trial-link" href="/play">免登入試玩</a><div class="who" id="who"></div></div>
   </header>
   <main class="phone-main">
     <section class="phone-view center neutral-panel" id="vConn"><h1>正在連線</h1><p class="muted">連線後會自動回到遊戲</p></section>
     <section class="phone-view login hidden" id="vLogin">
       <div class="login-hero jungle">
-        <div><p class="badge gold">手機參賽</p><h1 id="title">全鋒汽車 尾牙互動競賽</h1></div>
+        <div><p class="badge gold">手機參賽</p><h1 id="title">全鋒40週年尾牙活動</h1></div>
         <canvas class="portrait" id="loginMonkey" aria-hidden="true"></canvas>
       </div>
       <form class="hud-box login-form" id="loginForm">
@@ -30,7 +32,7 @@
         <p class="error hidden" id="loginErr" role="alert"></p>
         <button type="submit" class="primary" id="loginSubmit">登錄參賽</button>
       </form>
-      <p class="footer-credit">製作｜Amy</p>
+      <footer class="footer-credit">製作｜Amy</footer>
     </section>
     <section class="phone-view center hud-box neutral-panel hidden" id="vLobby">
       <canvas class="portrait" id="lobbyMonkey" aria-hidden="true"></canvas>
@@ -42,7 +44,7 @@
       </div>
     </section>
       <section class="phone-view game hidden" id="vCoco" aria-label="猴子搖椰子">
-      <div class="mobile-stage jungle">
+      <div class="mobile-stage jungle" id="phoneGameStage">
         <canvas id="climbCanvas" aria-hidden="true"></canvas>
         <div class="game-hud"><span class="badge" id="cStage">猴子搖椰子</span><span class="badge gold" id="cRemain"></span></div>
         <div class="height-rule" aria-hidden="true">
@@ -54,7 +56,6 @@
           <span class="status-medal hidden" id="cMedal"></span>
           <h1 id="cOverlayTitle"></h1>
           <p id="cOverlayMsg" class="muted"></p>
-          <div class="mobile-results hidden" id="cOverList"></div>
           </div>
         </div>
       </div>
@@ -80,11 +81,20 @@
         <button type="button" class="primary hidden" id="btnPermShake">開啟搖晃感應</button>
         <button type="button" class="primary hidden" id="btnFakeShake">點擊搖椰子（測試模式）</button>
       </div>
+      <section class="anniversary-end" id="cAnniversary" aria-label="全鋒40週年尾牙收尾" hidden>
+        <div class="anniversary-copy"><h2>全鋒40週年尾牙饗宴</h2><p>謝謝大家熱情參與</p></div>
+        <div class="anniversary-ribbons" aria-hidden="true"></div>
+      </section>
+      <section class="phone-trophy" id="cTrophy" aria-label="個人得獎名次" hidden>
+        <div class="trophy-copy"><p>恭喜得獎</p><h2 id="cTrophyRank"></h2></div>
+        <img src="/img/tms-trophy-winner.webp" alt="戴墨鏡的猩猩捧著金色獎盃">
+      </section>
     </section>
   </main>
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/arcade-art.js"></script>
+<script src="/js/anniversary.js"></script>
 <script src="/js/player.js"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ const ROUND_TIMEOUT_MS = 4 * 60 * 1000;
 
 function defaultSettings() {
   return {
-    title: '全鋒汽車 尾牙互動競賽',
+    title: '全鋒40週年尾牙活動',
     coconut: {
       climbTaps: 30,        // 爬到樹頂要點幾下
       shakesPerCoconut: 10, // 每顆椰子要搖幾下
@@ -185,7 +185,6 @@ function coconutScore(p) {
 }
 function coconutPublic(full) {
   const C = S.coconut;
-  const cfg = S.settings.coconut;
   const arr = Object.entries(C.prog)
     .filter(([ph]) => S.players[ph])
     .map(([ph, p]) => ({
@@ -199,17 +198,24 @@ function coconutPublic(full) {
   });
   const strip = (o) => { const { ph, ...rest } = o; return rest; };
   return {
-    phase: C.phase,
-    msLeft: msLeft(C.phaseEnd),
+    ...coconutRoundState(full),
     elapsed: C.startedAt && C.phase !== 'idle' ? Date.now() - C.startedAt : 0,
     top: arr.slice(0, 10).map(strip),
+    events: C.events.slice(-6),
+    playing: arr.length,
+  };
+}
+function coconutRoundState(full = false) {
+  const C = S.coconut;
+  const cfg = S.settings.coconut;
+  return {
+    phase: C.phase,
+    msLeft: C.phase === 'countdown' ? msLeft(C.phaseEnd) : 0,
     winners: C.winners.map((ph) => ({
       name: nameOf(ph), scarf: S.players[ph]?.scarf,
       sec: +((C.prog[ph]?.finishMs || 0) / 1000).toFixed(1),
       ...(full ? { employeeId: ph } : {}),
     })),
-    events: C.events.slice(-6),
-    playing: arr.length,
     cfg: { climbTaps: cfg.climbTaps, coconuts: cfg.coconuts, winners: cfg.winners,
       shakesPerCoconut: cfg.shakesPerCoconut, shakeThreshold: cfg.shakeThreshold, tapFallback: cfg.tapFallback },
   };
@@ -230,10 +236,9 @@ function screenState() {
   return { ...basePublic(), recent: names, coconut: coconutPublic(false) };
 }
 function playerState() {
-  const c = coconutPublic(false);
   return {
     ...basePublic(),
-    coconut: { phase: c.phase, msLeft: c.msLeft, winners: c.winners, cfg: c.cfg },
+    coconut: coconutRoundState(),
   };
 }
 function meState(ph) {
@@ -276,6 +281,7 @@ function bind(socket, ph) {
   socket.join('players');
   if (!playerSockets.has(ph)) playerSockets.set(ph, new Set());
   playerSockets.get(ph).add(socket.id);
+  socket.emit('pub', playerState());
 }
 function unbind(socket) {
   const ph = socket.data.employeeId;
@@ -333,7 +339,12 @@ io.on('connection', (socket) => {
     const t = clampInt(msg.t, 0, 40, 0);
     const s = clampInt(msg.s, 0, 40, 0);
     if (t || s) coconutInput(ph, t, s);
-    if (typeof cb === 'function') cb(meState(ph));
+    const state = meState(ph);
+    if (typeof cb === 'function') cb(state);
+    const connections = playerSockets.get(ph);
+    if (connections?.size > 1) {
+      for (const id of connections) if (id !== socket.id) io.to(id).emit('me', state);
+    }
   });
 
   socket.on('admin:cmd', (msg, cb) => {
@@ -399,6 +410,7 @@ function saveSettings(n) {
 
 /* ---------- 主迴圈 ---------- */
 let tickNo = 0;
+let lastPlayerUpdate = '';
 setInterval(() => {
   const now = Date.now();
   const C = S.coconut;
@@ -414,14 +426,20 @@ setInterval(() => {
   }
 
   tickNo += 1;
-  if (tickNo % 2 === 0) io.to('screen').emit('screen', screenState());
-  if (tickNo % 3 === 0) {
-    io.to('players').emit('pub', playerState());
+  if (tickNo % 2 === 0 && io.sockets.adapter.rooms.has('screen')) io.to('screen').emit('screen', screenState());
+  if (tickNo % 2 === 0 && playerSockets.size) {
+    const state = playerState();
+    // The countdown continues locally using the deadline from the first update.
+    const key = JSON.stringify({ ...state, coconut: { ...state.coconut, msLeft: C.phaseEnd } });
+    if (key !== lastPlayerUpdate) {
+      lastPlayerUpdate = key;
+      io.to('players').emit('pub', state);
+    }
   }
-  if (tickNo % 5 === 0) {
+  if (tickNo % 50 === 0) {
     for (const ph of playerSockets.keys()) emitToPlayer(ph, 'me', meState(ph));
   }
-  if (tickNo % 10 === 0) io.to('admin').emit('admin', adminState());
+  if (tickNo % 10 === 0 && io.sockets.adapter.rooms.has('admin')) io.to('admin').emit('admin', adminState());
 }, 100);
 
 server.listen(PORT, () => {

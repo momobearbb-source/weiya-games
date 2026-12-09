@@ -45,7 +45,10 @@ async function until(check, label, timeout = 15000) {
 
 async function send(client, event, data, times) {
   const start = performance.now();
-  const result = await client.timeout(5000).emitWithAck(event, data);
+  const result = await client.timeout(5000).emitWithAck(event, data).catch((error) => {
+    const operation = data.cmd || (data.t ? '爬樹' : data.s ? '搖椰子' : event);
+    throw new Error(operation + '：' + error.message, { cause: error });
+  });
   if (times) times.push(performance.now() - start);
   return result;
 }
