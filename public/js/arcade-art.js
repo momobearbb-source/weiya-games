@@ -140,7 +140,7 @@
     const nativeWidth = asset.naturalWidth ?? asset.width;
     const nativeHeight = asset.naturalHeight ?? asset.height;
     if (!nativeWidth) return;
-    const { ax = .5, ay = .5, flip = 1, angle = 0, height = width * nativeHeight / nativeWidth, forearmTo } = options;
+    const { ax = .5, ay = .5, flip = 1, angle = 0, height = width * nativeHeight / nativeWidth, forearmTo, forearmDrift = 0 } = options;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
@@ -151,8 +151,11 @@
       const split = Math.round(nativeHeight * .68);
       const handHeight = height * split / nativeHeight;
       ctx.drawImage(asset, 0, 0, nativeWidth, split, left, top, width, handHeight);
-      ctx.drawImage(asset, 0, split, nativeWidth, nativeHeight - split,
-        left, top + handHeight, width, forearmTo - y - top - handHeight + 6);
+      const cuff = top + handHeight;
+      const length = forearmTo - y - cuff + 6;
+      ctx.translate(left, cuff);
+      ctx.transform(1, 0, forearmDrift / length, 1, 0, 0);
+      ctx.drawImage(asset, 0, split, nativeWidth, nativeHeight - split, 0, 0, width, length);
     } else {
       ctx.drawImage(asset, left, top, width, height);
     }
@@ -336,7 +339,9 @@
       const restY = start ? mix(start.y + start.size * .14, rightY, withdraw) : rightY;
       const gripX = activeFruit ? mix(restX, activeFruit.x + activeFruit.size * .38, hold) : restX;
       const gripY = activeFruit ? mix(restY, activeFruit.y + activeFruit.size * .13, hold) : restY;
-      paint(ctx, art.cup, gripX, gripY, handWidth, { ax: .23, ay: .27, angle: (activeFruit?.swing || 0) * .96 });
+      paint(ctx, art.cup, gripX, gripY, handWidth, {
+        ax: .23, ay: .27, angle: (activeFruit?.swing || 0) * .96, forearmTo: h + handWidth * .15, forearmDrift: w * .085,
+      });
     } else {
       softShadow(ctx, rightX - handWidth * .22, rightY + handWidth * .14, handWidth * .41, handWidth * .15);
       paint(ctx, art.grip, rightX, rightY, handWidth, { ax: .78, ay: .20, forearmTo: h, flip: -1, angle: side * .035 });
