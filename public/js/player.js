@@ -207,7 +207,7 @@ function renderCoco() {
   const celebrating = doneAt && performance.now() - doneAt < 1250;
   const awaiting = phase === 'idle' || phase === 'countdown';
   let stage = '第 2 關｜搖椰子';
-  if (awaiting) stage = '猴子搖椰子';
+  if (awaiting) stage = '猴子摘椰子';
   else if (progress < 1) stage = progress >= .78 ? '接近樹冠' : '第 1 關｜爬樹';
   const identity = me.name;
   const color = ArcadeArt.scarfColor(me.scarf, identity);
@@ -229,7 +229,7 @@ function renderCoco() {
 
   if (awaiting) {
     say('cWinTotal', '取前 ' + cfg.winners + ' 名');
-    say('cOverlayTitle', phase === 'idle' ? '猴子搖椰子' : '準備開爬');
+    say('cOverlayTitle', phase === 'idle' ? '猴子摘椰子' : '準備開爬');
     say('cOverlayMsg', phase === 'idle' ? '等待主持人開始' : '先點左鍵，再點右鍵');
     if (phase === 'countdown') say('cCountNum', Math.max(1, secLeft(ccDeadline)));
   } else if (done) {

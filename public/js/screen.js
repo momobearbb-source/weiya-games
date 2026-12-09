@@ -137,13 +137,13 @@ function renderCoco() {
     C.events.slice().reverse().map((event) => `<p>${esc(event.replace(/^[🐒🥥🏆]\s*/u, ''))}</p>`).join('') :
     '<p class="muted">等待第一位攀上樹頂。</p>');
 
-  if (phase === 'countdown') { countOverlay('猴子搖椰子｜準備開始', seconds(deadlineC)); return; }
+  if (phase === 'countdown') { countOverlay('猴子摘椰子｜準備開始', seconds(deadlineC)); return; }
   if (phase !== 'finished') { hideOverlays(); return; }
 
   const winners = C.winners.slice(0, C.cfg.winners);
   resultOverlay('c:' + JSON.stringify(winners), () => {
     if (!winners.length) {
-      return '<div class="result-hint">猴子搖椰子</div><h2 class="result-title">比賽結束</h2><p class="result-hint">本場尚無完成者</p>';
+      return '<div class="result-hint">猴子摘椰子</div><h2 class="result-title">比賽結束</h2><p class="result-hint">本場尚無完成者</p>';
     }
     const count = Math.min(5, winners.length);
     const order = count > 3 ? [3, 1, 0, 2, 4] : [1, 0, 2];
@@ -154,7 +154,7 @@ function renderCoco() {
         <div class="podium-block">${rankLabel(i)}</div></div>`;
     }).join('');
     const extra = winners.slice(5).map((w, i) => `<span>${rankLabel(i + 5)}　${esc(w.name)}</span>`).join('');
-    return `<div class="result-hint">猴子搖椰子</div><h2 class="result-title">得獎名單</h2>
+    return `<div class="result-hint">猴子摘椰子</div><h2 class="result-title">得獎名單</h2>
       <div class="podium" data-count="${count}">${podium}</div>
       ${extra ? '<div class="extra-winners">' + extra + '</div>' : ''}${confetti()}`;
   }, () => {
@@ -183,5 +183,5 @@ function resultOverlay(key, html, after) {
 
 setInterval(() => {
   if (!st) return;
-  if (st.coconut.phase === 'countdown' && st.mode === 'coconut') countOverlay('猴子搖椰子｜準備開始', seconds(deadlineC));
+  if (st.coconut.phase === 'countdown' && st.mode === 'coconut') countOverlay('猴子摘椰子｜準備開始', seconds(deadlineC));
 }, 150);

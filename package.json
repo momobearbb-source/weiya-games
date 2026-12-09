@@ -1,7 +1,7 @@
 {
   "name": "weiya-games",
   "version": "1.0.0",
-  "description": "全鋒汽車尾牙互動競賽：猴子搖椰子、部門拔河擂台賽",
+  "description": "全鋒汽車尾牙互動競賽：猴子摘椰子",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

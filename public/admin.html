@@ -57,14 +57,14 @@
       <h2>切換畫面（大螢幕與所有手機同步切換）</h2>
       <div class="row">
         <button class="btn mode" data-mode="lobby">🏠 大廳（登錄 QR Code）</button>
-        <button class="btn mode" data-mode="coconut">🐒 猴子搖椰子</button>
+        <button class="btn mode" data-mode="coconut">🐒 猴子摘椰子</button>
       </div>
       <p class="msg" id="msg"></p>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <h2>🐒 猴子搖椰子 <span class="pill" id="cPhase"></span></h2>
+        <h2>🐒 猴子摘椰子 <span class="pill" id="cPhase"></span></h2>
         <div class="row">
           <button class="btn" data-cmd="coconut:start">▶ 開始（倒數 3 秒）</button>
           <button class="btn ghost" data-cmd="coconut:end">⏹ 強制結束</button>
@@ -111,7 +111,7 @@ const $ = (id) => document.getElementById(id);
 const socket = io({ transports: ['websocket', 'polling'] });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let A = null, formsLoaded = false;
-const MODE = { lobby: '大廳', coconut: '猴子搖椰子' };
+const MODE = { lobby: '大廳', coconut: '猴子摘椰子' };
 const CPH = { idle: '待命', countdown: '倒數中', playing: '比賽中', finished: '已結束' };
 
 function login(key) {
